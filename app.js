@@ -274,12 +274,12 @@
     },
   };
   const ARTISTS = [
-    { name: "Anjali Menon", role: "Colour director", bio: "Balayage and bridal colour. Fourteen years, including a season at London’s Daniel Galvin.", image: "./images/artist-anjali.jpg" },
-    { name: "Rohan Dias", role: "Cut & gentlemen", bio: "Atelier cuts and the hot-towel chair. Previously at BBlunt Colaba.", image: "./images/artist-rohan.jpg" },
-    { name: "Meher Khan", role: "Skin & spa", bio: "Gold facial, hydra and shirodhara. Trained in Coimbatore and Paris.", image: "./images/artist-meher.jpg" },
+    { name: "Anjali Menon", role: "Colour director", chair: "The colour suite", bio: "Balayage and bridal colour. Fourteen years, including a season at London’s Daniel Galvin.", image: "./images/artist-anjali.jpg" },
+    { name: "Rohan Dias", role: "Cut & gentlemen", chair: "The hot-towel chair", bio: "Atelier cuts and the hot-towel chair. Previously at BBlunt Colaba.", image: "./images/artist-rohan.jpg" },
+    { name: "Meher Khan", role: "Skin & spa", chair: "The garden-court spa", bio: "Gold facial, hydra and shirodhara. Trained in Coimbatore and Paris.", image: "./images/artist-meher.jpg" },
   ];
   const CATEGORY_IMAGES = {
-    Hair: "./images/cut.jpg",
+    Hair: "./images/makeup.jpg",
     Color: "./images/balayage.jpg",
     Skin: "./images/facial.jpg",
     Nails: "./images/nails.jpg",
@@ -287,9 +287,9 @@
     Bridal: "./images/bridal.jpg",
   };
   const SERVICE_IMAGES = {
-    "11111111-1111-1111-1111-111111111101": "./images/cut.jpg",
+    "11111111-1111-1111-1111-111111111101": "./images/makeup.jpg",
     "11111111-1111-1111-1111-111111111102": "./images/balayage.jpg",
-    "11111111-1111-1111-1111-111111111103": "./images/keratin.jpg",
+    "11111111-1111-1111-1111-111111111103": "./images/bridal.jpg",
     "11111111-1111-1111-1111-111111111104": "./images/facial.jpg",
     "11111111-1111-1111-1111-111111111105": "./images/hydra.jpg",
     "11111111-1111-1111-1111-111111111106": "./images/nails.jpg",
@@ -317,6 +317,7 @@
     chatTyping: false,
     lastChatTheme: "",
     chatSaid: {},
+    lookbookId: "",
   };
 
   const chatLog = [];
@@ -465,6 +466,68 @@
 
   function media(src, alt) {
     return `<div class="card-media"><img src="${esc(src)}" alt="${esc(alt)}" onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}'" /></div>`;
+  }
+
+  function oneLine(text) {
+    const raw = String(text || "").trim();
+    const first = raw.split(/[.!?]/)[0] || raw;
+    return first.length > 78 ? `${first.slice(0, 76)}…` : first;
+  }
+
+  function lookbookCard(s, ctaLabel) {
+    const open = ui.lookbookId === s.id;
+    return `
+      <article class="card lookbook ${open ? "is-open" : ""}">
+        ${media(s.image, s.name)}
+        <div class="card-body">
+          <span class="pill">${esc(s.category)}</span>
+          <h3>${esc(s.name)}</h3>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+            <span class="price">${inr(s.price)}</span>
+            ${starRow(averageRating(s.id), reviewCount(s.id))}
+          </div>
+          <p class="lede one-line">${esc(oneLine(s.description))}</p>
+          <p class="lede lede-full">${esc(s.description)}</p>
+          <button class="open-ritual" type="button" data-action="lookbook" data-id="${s.id}">${open ? "Close the ritual" : "Open the ritual"}</button>
+          <button class="btn btn-ghost" type="button" data-action="add-cart" data-id="${s.id}">${esc(ctaLabel)}</button>
+        </div>
+      </article>`;
+  }
+
+  function dayLightLine(date) {
+    if (!date) return "";
+    const wd = new Date(`${date}T12:00:00`).getDay();
+    return [
+      "Sunday light on the garden court.",
+      "Monday is bridal hush — the house stays quiet.",
+      "Tuesday marble, still cool from the night.",
+      "Wednesday light through the jackfruit.",
+      "Thursday in the colour suite, at its calmest.",
+      "Friday gold on Pali Hill.",
+      "Saturday is the house at its fullest — come early.",
+    ][wd];
+  }
+
+  function guestNoticeCards() {
+    const notes = cache.reviews.filter((r) => String(r.comment || "").trim()).slice(0, 3);
+    if (!notes.length) return "";
+    return `
+      <section class="section wrap">
+        <div class="section-head">
+          <div>
+            <div class="ornament">Guest book</div>
+            <h2>Left in the house book</h2>
+          </div>
+        </div>
+        <div class="grid cards-3">
+          ${notes.map((r) => `
+            <article class="card card-body notice-hand">
+              ${starsFixed(r.rating)}
+              <h3>${esc(r.guestName)}</h3>
+              <p class="lede">${esc(r.comment)}</p>
+            </article>`).join("")}
+        </div>
+      </section>`;
   }
 
   function reviewCount(serviceId) {
@@ -771,25 +834,12 @@
   function paintFx() {
     const layer = document.getElementById("fx");
     if (!layer) return;
-    const id = cache.themeId;
-    if (id === "midnight" || id === "ivory") {
-      layer.innerHTML = "";
-      return;
-    }
-    const colors = ["#ff5a3c", "#ffd65a", "#45e0ff", "#ff6ad5", "#7cff6b", "#ffffff"];
     let html = "";
-    for (let i = 0; i < 36; i += 1) {
-      const left = `${(i * 37 + 11) % 100}%`;
-      const delay = `${(i * 0.37) % 6}s`;
-      const duration = `${6 + (i % 5)}s`;
-      const size = `${6 + (i % 12)}px`;
-      const common = `left:${left};animation-delay:${delay};animation-duration:${duration};width:${size};height:${size};`;
-      if (id === "diwali") html += `<span class="sparkle" style="${common}top:${(i * 17) % 90}%"></span>`;
-      else if (id === "newyear") html += `<span class="confetti" style="${common}background:${i % 2 ? "#e8d27a" : "#7aa2ff"};top:-${(i * 9) % 30}vh"></span>`;
-      else if (id === "holi") html += `<span class="holi-dot" style="${common}background:${colors[i % colors.length]};opacity:.55;filter:blur(1px);top:-${(i * 8) % 20}vh"></span>`;
-      else if (id === "christmas") html += `<span class="snow" style="${common}background:#fff;opacity:.7;top:-${(i * 7) % 25}vh"></span>`;
-      else if (id === "valentines" || id === "womensday") html += `<span class="heart" style="${common}background:${id === "womensday" ? "#c97bc9" : "#e05a7a"};border-radius:12px 12px 4px 12px;opacity:.45;top:-${(i * 6) % 22}vh"></span>`;
-      else html += `<span class="sparkle" style="${common}background:${i % 2 ? "#ff9933" : "#138808"};top:${(i * 13) % 80}%"></span>`;
+    for (let i = 0; i < 9; i += 1) {
+      const left = `${8 + ((i * 11) % 84)}%`;
+      const delay = `${(i * 2.1) % 14}s`;
+      const duration = `${16 + (i % 5)}s`;
+      html += `<span class="gold-mote" style="left:${left};animation-delay:${delay};animation-duration:${duration}"></span>`;
     }
     layer.innerHTML = html;
   }
@@ -920,7 +970,7 @@
         </div>
       </header>
       <div class="wish-ribbon"><p>${esc(v.ribbon(you, nextUpcoming()))}</p></div>
-      ${content}
+      <div class="${path === "/book" || path === "/profile" ? "page-paper" : ""}">${content}</div>
       <footer class="footer">
         <div class="footer-inner">
           <div>
@@ -974,7 +1024,6 @@
 
   function viewHome() {
     const featured = themedFeatured();
-    const rating = averageRating();
     const v = voice();
     const you = firstName();
     return layout(`
@@ -990,14 +1039,7 @@
           </div>
         </div>
       </section>
-      <section class="wrap">
-        <div class="trust">
-          <div><strong>2014</strong><span>Opened on Pali Hill</span></div>
-          <div><strong>12</strong><span>Private chairs</span></div>
-          <div><strong>${rating ? rating.toFixed(1) : "—"}</strong><span>${reviewCount() ? `${reviewCount()} notices` : "Guest book"}</span></div>
-          <div><strong>By appt.</strong><span>No walk-in floor</span></div>
-        </div>
-      </section>
+      ${guestNoticeCards()}
       <section class="section wrap">
         <div class="section-head">
           <div>
@@ -1007,20 +1049,7 @@
           <p class="lede" style="max-width:340px">${esc(v.menuLede)}</p>
         </div>
         <div class="grid cards-3">
-          ${featured.map((s) => `
-            <article class="card">
-              ${media(s.image, s.name)}
-              <div class="card-body">
-                <span class="pill">${esc(s.category)}</span>
-                <h3>${esc(s.name)}</h3>
-                ${starRow(averageRating(s.id), reviewCount(s.id))}
-                <p class="lede">${esc(s.description)}</p>
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-                  <span class="price">${inr(s.price)}</span>
-                  <button class="btn btn-ghost" type="button" data-action="add-cart" data-id="${s.id}">${currentUser() ? "Add" : "Sign in to book"}</button>
-                </div>
-              </div>
-            </article>`).join("")}
+          ${featured.map((s) => lookbookCard(s, currentUser() ? "Hold this chair" : "Sign in to book")).join("")}
         </div>
       </section>
       <section class="section wrap">
@@ -1030,14 +1059,14 @@
             <h2>${esc(v.floorTitle)}</h2>
           </div>
         </div>
-        <div class="artists">
+        <div class="film-strip">
           ${ARTISTS.map((a) => `
-            <article class="card artist">
-              ${media(a.image, a.name)}
-              <div class="card-body">
-                <span class="pill">${esc(a.role)}</span>
+            <article class="film-frame">
+              <img src="${esc(a.image)}" alt="${esc(a.name)}" onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}'" />
+              <div class="film-cap">
+                <span class="eyebrow">${esc(a.chair)}</span>
                 <h3>${esc(a.name)}</h3>
-                <p class="lede">${esc(a.bio)}</p>
+                <p>${esc(a.role)}</p>
               </div>
             </article>`).join("")}
         </div>
@@ -1074,20 +1103,7 @@
         </div>
         ${list.length === 0
           ? `<p class="lede">This collection is being rewritten.</p>`
-          : `<div class="grid cards-3">${list.map((s) => `
-              <article class="card">
-                ${media(s.image, s.name)}
-                <div class="card-body">
-                  <span class="pill">${esc(s.category)}</span>
-                  <h3>${esc(s.name)}</h3>
-                  <p class="lede">${esc(s.description)}</p>
-                  ${starRow(averageRating(s.id), reviewCount(s.id))}
-                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-                    <span class="price">${inr(s.price)}</span>
-                    <button class="btn btn-gold" type="button" data-action="add-cart" data-id="${s.id}">${logged ? "Add to cart" : "Sign in to book"}</button>
-                  </div>
-                </div>
-              </article>`).join("")}</div>`}
+          : `<div class="grid cards-3">${list.map((s) => lookbookCard(s, logged ? "Hold this chair" : "Sign in to book")).join("")}</div>`}
       </section>`);
   }
 
@@ -1141,7 +1157,7 @@
               ${daySlotGrid(line, idx)}
               <input type="hidden" name="date-${idx}" value="${esc(line.date || "")}" />
               <label>Another date <input type="date" name="date-pick-${idx}" min="${todayIso()}" value="${esc(line.date || "")}" /></label>
-              ${line.date ? hourSlotGrid(line, idx) : `<p class="lede">Pick a day first, then the hour you want to arrive.</p>`}
+              ${line.date ? `<p class="day-light">${esc(dayLightLine(line.date))}</p>${hourSlotGrid(line, idx)}` : `<p class="lede">Pick a day first, then the hour you want to arrive.</p>`}
               <input type="hidden" name="time-${idx}" value="${esc(line.time || "")}" />
             </article>`).join("")}
           <label>Notes for the artist <textarea name="notes"></textarea></label>
@@ -1203,9 +1219,10 @@
               <tr><td>Monday</td><td>Bridal only</td></tr>
             </table>
           </article>
-          <article class="card" style="min-height:320px;overflow:hidden">
-            <img src="./images/entrance.jpg" alt="Entrance" style="height:100%;object-fit:cover" onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}'" />
-          </article>
+          <figure class="card gate-still">
+            <img src="./images/entrance.jpg" alt="The jackfruit gate" onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}'" />
+            <figcaption>Valet leaves you here.</figcaption>
+          </figure>
         </div>
       </section>`);
   }
@@ -1575,14 +1592,14 @@
           const left = seatsLeft(line.date, time, idx);
           const scarce = !locked && left > 0 && left <= 2;
           const mine = slotKey(line.time) === slotKey(time);
-          const hint = locked ? "held" : scarce ? (left === 1 ? "Last chair" : "2 left") : mine ? "yours" : "";
+          const hint = locked ? "taken" : scarce ? (left === 1 ? "last" : "two") : mine ? "yours" : "";
           return `<button type="button" class="slot-box load-${loadTone(n)} ${mine ? "on" : ""} ${locked ? "locked" : ""} ${scarce ? "rush" : ""}" data-action="pick-time" data-idx="${idx}" data-time="${time}" ${locked ? "disabled" : ""} aria-pressed="${mine ? "true" : "false"}" aria-label="${esc(formatClock(time))}${hint ? `, ${hint}` : ""}">
             <span class="t">${esc(formatClock(time))}</span>
-            ${hint ? `<span class="n">${esc(hint)}</span>` : `<span class="n">open</span>`}
+            ${hint ? `<span class="n">${esc(hint)}</span>` : `<span class="n">&nbsp;</span>`}
           </button>`;
         }).join("")}
       </div>
-      <p class="slot-legend"><span class="load-green">Open</span><span class="load-mint">Held</span><span class="load-yellow">Filling</span><span class="load-orange">Busy</span><span class="load-red">Full</span></p>
+      <p class="slot-legend"><span class="load-green">Open</span><span class="load-mint">Warm</span><span class="load-yellow">Filling</span><span class="load-orange">Stone</span><span class="load-red">Taken</span></p>
       ${rush ? `<p class="slot-rush">${esc(rush)}</p>` : ""}`;
   }
 
@@ -1813,6 +1830,11 @@
     }
     if (action === "filter") {
       ui.serviceFilter = btn.dataset.cat;
+      ui.lookbookId = "";
+      render();
+    }
+    if (action === "lookbook") {
+      ui.lookbookId = ui.lookbookId === btn.dataset.id ? "" : btn.dataset.id;
       render();
     }
     if (action === "star") {
