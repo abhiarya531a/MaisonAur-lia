@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en" data-theme="midnight">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" />
+    <meta name="description" content="Maison Aurélia is a private hair, skin and bridal atelier on Pali Hill, Bandra West, Mumbai. By appointment." />
+    <title>Maison Aurélia · Pali Hill, Bandra West</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Outfit:wght@300;400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css?v=22" />
+  </head>
+  <body>
+    <div id="fx" class="fx-layer" aria-hidden="true"></div>
+    <div class="tricolor-bar"></div>
+    <div id="toasts" class="toast-stack" aria-live="polite"></div>
+    <div id="app"></div>
+    <button type="button" class="aure-fab" id="aureline-fab" data-action="chat-toggle" aria-label="Ask Auréline, house muse" aria-expanded="false">
+      <span class="aure-fab-glow"></span>
+      <span class="aure-fab-mark">A</span>
+      <span class="aure-fab-copy">
+        <span class="aure-fab-name">Auréline</span>
+        <span class="aure-fab-wish" id="aure-fab-wish" hidden></span>
+      </span>
+    </button>
+    <aside id="aureline-panel" class="aure-panel" aria-label="Auréline, house muse">
+      <header class="aure-head">
+        <div>
+          <strong>Auréline</strong>
+          <span id="aure-muse">House muse · Pali Hill</span>
+        </div>
+        <button type="button" data-action="chat-toggle" aria-label="Close Auréline">×</button>
+      </header>
+      <div id="aureline-log" class="aure-log"></div>
+      <form data-form="chat" class="aure-form">
+        <input name="q" maxlength="400" placeholder="Ask about hours, rituals, your book…" autocomplete="off" />
+        <button type="submit">Send</button>
+      </form>
+    </aside>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
+    <script src="./config.js"></script>
+    <script src="./app.js?v=26"></script>
+  </body>
+</html>
