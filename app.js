@@ -2,7 +2,7 @@ const SUPABASE_URL = 'https://mzkabcahklvsjwgkebkg.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_Y7wG0adY3QzZF1WmyEmTnA_yWt7p5oR';
 const sb = window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = (s, root=document) => root.querySelector(s);
-const CALL_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2A19.79 19.79 0 0 1 11.19 18a19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.09 3.18 2 2 0 0 1 4.08 1h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.8a2 2 0 0 1-.45 2.11L8.06 8.94a16 16 0 0 0 6 6l1.31-1.27a2 2 0 0 1 2.11-.45c.9.34 1.84.58 2.8.7A2 2 0 0 1 22 16.92z"/></svg>';
+const CALL_ICON = '<span class="call-control-image"><img src="assets/call-icons/answer.png" alt=""/></span>';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const initials = s => (s || '?').trim().split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase();
 const demo = {
