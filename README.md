@@ -12,7 +12,7 @@ The Supabase project URL and publishable key are configured in `app.js`. In the 
 
 1. Run [`supabase/schema.sql`](supabase/schema.sql) in the SQL Editor.
 2. Enable email/password under Authentication → Providers. Set the site URL and redirect URLs to your local or deployed site. Confirm email can remain enabled.
-3. The latest schema adds profiles, social requests, groups, shared activity, messages, reactions, game sessions and game participants to `supabase_realtime`. If you are already deployed, rerun the schema to create the participant table, policies, player limit trigger and publication changes for live friend games.
+3. The latest schema adds profiles, social requests, groups, shared activity, messages, reactions, game sessions, game participants and voice call signaling to `supabase_realtime`. If you are already deployed, rerun the schema to create the new tables, policies and publication changes.
 4. For scheduled expiration, enable `pg_cron`, then run the `cron.schedule` statement documented in the SQL file. Requests also expire when the request page is opened.
 
 ## What is included
@@ -21,6 +21,7 @@ The Supabase project URL and publishable key are configured in `app.js`. In the 
 - Username edits throttled to once every 15 days, enforced in the database.
 - Friend requests, a 24-hour expiry, accept/decline, friend list and removal.
 - One-to-one chats, unread counts, incoming message ordering, profile names, bios and statuses.
+- One-to-one voice calls with friends and Vibe matches. Calls use direct WebRTC routes with STUN assistance and deliberately do not configure TURN relays; calls end with a clear message if a direct route cannot connect. HTTPS and microphone permission are required.
 - Match Vibe requests guarded by a server-side 50-message minimum.
 - One active Vibe Sync per person, enforced with database locking; either partner can end it while keeping chat history.
 - Live Ludo and Math Duel for Match Vibe partners; friend arcade games include Connect Four, Guess the Word, Memory Match, Skribbl.io, Who's Most Likely To, Truth or Dare, and Tic-Tac-Toe. Friend rooms support up to four players, except Tic-Tac-Toe (two), and can accept more invites while active.
