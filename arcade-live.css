@@ -31,3 +31,12 @@
 .live-mostlikely-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.live-mostlikely-options button{padding:11px;border:1px solid #e2e3d9;border-radius:10px;background:#f5f5ee;color:#34463a}.live-mostlikely-options button:disabled{opacity:1}
 .live-truth-actions{display:flex;justify-content:center;gap:8px;margin:17px 0}
 .live-tictactoe-board{display:grid;grid-template-columns:repeat(3,minmax(70px,110px));justify-content:center;gap:7px;margin:20px auto}.live-tictactoe-board button{aspect-ratio:1;border:1px solid #d9dfd5;border-radius:12px;background:#f5f6f0;color:#375542;font:600 34px var(--display)}.live-tictactoe-board button.winning{background:#dcebdc;box-shadow:inset 0 0 0 3px #78a782}.live-tictactoe-board button:disabled{opacity:1}
+.live-room-leave{display:block;margin:18px auto 0;padding:9px 16px}
+.room-left-card{max-width:420px;margin:24px auto 8px;padding:24px 22px 22px;border:1px solid #e1e8de;border-radius:18px;background:linear-gradient(145deg,#fffefa,#f1f5ef);text-align:center;box-shadow:0 14px 34px #273a2b0b}
+.room-left-icon{width:48px;height:48px;display:grid;place-items:center;margin:0 auto 12px;border-radius:16px;background:#e8efe5;color:#477352;font-size:22px}
+.room-left-card h2{margin:0 0 8px;font:600 22px var(--display,Georgia,serif);color:#2c3e31}
+.room-left-card p{color:#737b72;font-size:13px;line-height:1.6}.room-left-card p b{color:#476f4e;font-variant-numeric:tabular-nums}
+.room-left-card small{display:block;margin-top:14px;color:#879087;font-size:10px}
+.room-left-progress{height:4px;overflow:hidden;margin:17px 10px 0;border-radius:8px;background:#e6ebe3}
+.room-left-progress i{display:block;width:100%;height:100%;transform-origin:left;background:linear-gradient(90deg,#72a27a,#e4ae88);animation:room-close-progress 5s linear forwards}
+@keyframes room-close-progress{to{transform:scaleX(0)}}
