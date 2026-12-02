@@ -116,8 +116,8 @@
 .voice-call-controls .voice-control.decline{min-width:88px;background:linear-gradient(145deg,#ed7771,#d94c52);font-size:12px}
 .voice-call-controls .voice-control.accept{min-width:88px;background:linear-gradient(145deg,#58a879,#317750);font-size:12px}
 .call-control-image{position:relative;width:21px;height:21px;flex:0 0 21px;display:inline-grid;place-items:center;overflow:hidden}
-.call-control-image img{display:block;width:100%;height:100%;object-fit:contain;filter:invert(1);mix-blend-mode:screen}
-.call-control-image.is-muted img{filter:none;mix-blend-mode:multiply}
+.call-control-image img{display:block;width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}
+.call-control-image.is-muted img{mix-blend-mode:multiply}
 .call-control-image i{display:none;position:absolute;left:2px;top:9px;width:18px;height:2px;border-radius:2px;background:#fff;box-shadow:0 0 2px #263a2e;transform:rotate(-48deg)}
 .call-control-image.is-muted i{display:block}
 .call-control-label{display:inline-block}
