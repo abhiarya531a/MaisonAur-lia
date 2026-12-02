@@ -1,0 +1,8 @@
+.sidebar .nav button{position:relative;overflow:visible}
+.sidebar .nav .count{display:grid!important;position:absolute;top:3px;right:2px;z-index:2;min-width:19px;height:19px;padding:0 5px;place-items:center;border:2px solid #fff;border-radius:20px;background:#ff3040;color:#fff;font-size:9px;font-weight:700;line-height:1;box-shadow:0 1px 3px #0002}
+.request-section-title{margin:23px 0 11px;color:#262626;font-size:13px;font-weight:700}
+.request-empty{color:#737373;font-size:11px}
+.request-empty:hover{border-color:#efefef}
+.nav [data-page="requests"] .count,.nav [data-page="chats"] .count{animation:badge-pop .2s ease-out both}
+@keyframes badge-pop{from{transform:scale(.7)}to{transform:scale(1)}}
+@media(max-width:700px){.sidebar .nav .count{top:2px;right:0;min-width:17px;height:17px;font-size:8px}}
