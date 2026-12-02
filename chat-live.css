@@ -82,6 +82,12 @@
 .block-inline-unblock:focus-visible{outline:2px solid #d77d64;outline-offset:2px}
 .chat-header .person>div{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
 .chat-header .person>div>small{color:#778478}
+.live-typing-indicator{align-self:flex-start;display:inline-flex;align-items:center;gap:9px;width:max-content;max-width:90%;margin:2px 0 4px 3px;padding:8px 12px;border:1px solid #e8ebe5;border-radius:14px 14px 14px 4px;background:#f7f8f5;color:#687469;font-size:11px;line-height:1.25}
+.live-typing-indicator[hidden]{display:none!important}
+.typing-dots{display:inline-flex;align-items:center;gap:3px;height:12px}
+.typing-dots i{width:4px;height:4px;border-radius:50%;background:#63856d;animation:typing-bounce .9s ease-in-out infinite}
+.typing-dots i:nth-child(2){animation-delay:.12s}.typing-dots i:nth-child(3){animation-delay:.24s}
+@keyframes typing-bounce{0%,60%,100%{opacity:.45;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
 .video-call-launch{color:#315f45!important}
 .head-actions>.video-call-header-button{width:40px;height:40px;min-width:40px;flex:0 0 40px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:1px solid #e3e5df;border-radius:12px;background:#fff;color:#315f45;cursor:pointer}
 .head-actions>.video-call-header-button:hover{background:#edf5ed;transform:translateY(-1px)}
