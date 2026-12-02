@@ -19,3 +19,33 @@
 .message.out>.emoji-picker{left:auto;right:0}
 .message-tools{display:none!important}
 @media(hover:none){.message-hover-tools{position:absolute;top:8px;opacity:1;pointer-events:auto;transform:none}.message.in .message-hover-tools{left:100%;right:auto;padding-left:7px}.message.out .message-hover-tools{right:100%;left:auto;padding-right:7px}.message.in .message-more-menu{left:7px;right:auto;top:36px}.message.out .message-more-menu{right:7px;left:auto;top:36px}.message-hover-tools>button{width:28px;height:28px}}
+.voice-call-launch{position:relative;color:#2f7656!important;font-size:19px!important}
+.modal:has(.voice-call-card){width:auto;max-width:none;padding:0;border:0;background:transparent;box-shadow:none}
+.modal-backdrop:has(.voice-call-card){background:radial-gradient(ellipse at center,#23352bc9,#111b16d9);backdrop-filter:blur(10px)}
+.voice-call-launch:hover{background:#edf5ed!important;transform:translateY(-1px)}
+.voice-call-card{position:relative;width:min(440px,calc(100vw - 32px));min-height:460px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:36px 30px 28px;border:1px solid #ffffffaa;border-radius:28px;background:radial-gradient(ellipse at 50% 30%,#e9f2e7 0%,#f8f6ef 43%,#fff 100%);box-shadow:0 28px 90px #18251f35;text-align:center}
+.voice-call-card:before,.voice-call-card:after{position:absolute;z-index:0;content:"";width:210px;height:210px;border:1px solid #c5d9c480;border-radius:50%;top:104px;left:calc(50% - 105px);pointer-events:none}
+.voice-call-card:after{width:258px;height:258px;top:80px;left:calc(50% - 129px);border-color:#c5d9c438}
+.voice-call-topline,.voice-call-card h2,.voice-call-status,.voice-call-timer,.voice-person-orb,.voice-call-controls,.voice-call-note{position:relative;z-index:1}
+.voice-call-topline{position:absolute;top:25px;display:flex;align-items:center;gap:8px;color:#738074;font-size:9px;font-weight:750;letter-spacing:.19em}
+.voice-live-dot{width:7px;height:7px;border-radius:50%;background:#5d9970;box-shadow:0 0 0 4px #5d997019;animation:voice-pulse 1.6s ease-in-out infinite}
+.voice-person-orb{width:112px;height:112px;display:grid;place-items:center;margin:14px 0 23px;border:5px solid #fff;border-radius:50%;background:linear-gradient(145deg,#f0a178,#c96e62 72%);box-shadow:0 12px 28px #b8765d33;color:white;font-size:34px;font-weight:650}
+.voice-person-orb:before,.voice-person-orb:after{position:absolute;inset:-17px;content:"";border:1px solid #afc7ae88;border-radius:50%;animation:voice-ring 2.8s ease-out infinite}
+.voice-person-orb:after{animation-delay:1.4s}
+.voice-person-orb i{position:absolute;right:2px;bottom:4px;width:15px;height:15px;border:3px solid white;border-radius:50%;background:#6caa75}
+.voice-call-card h2{margin:0;color:#263a2e;font:600 27px var(--display,Georgia,serif)}
+.voice-call-status{min-height:22px;margin:10px 0 0;color:#748174;font-size:13px}
+.voice-call-timer{height:22px;margin-top:4px;color:#526c57;font-variant-numeric:tabular-nums;font-size:13px;font-weight:650;letter-spacing:.08em}
+.voice-call-controls{display:flex;align-items:center;justify-content:center;gap:22px;margin-top:24px}
+.voice-control{width:58px;height:58px;display:grid;place-items:center;border:0;border-radius:50%;color:#fff;font-size:24px;box-shadow:0 8px 18px #0002;transition:transform .16s ease,filter .16s ease}
+.voice-control:hover{transform:translateY(-2px);filter:brightness(1.05)}
+.voice-control.accept{background:linear-gradient(145deg,#58a879,#317750)}
+.voice-control.decline{background:linear-gradient(145deg,#ed7771,#d94c52);font-size:32px}
+.voice-control.mute{background:#536c5b;font-size:19px}
+.voice-control.mute.is-muted{background:#d9e1d6;color:#47574a}
+.voice-call-note{margin:24px 0 0;color:#99a097;font-size:10px}
+.voice-call-card audio{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+@keyframes voice-pulse{50%{box-shadow:0 0 0 7px #5d99700a;opacity:.65}}
+@keyframes voice-ring{0%{transform:scale(.96);opacity:.56}100%{transform:scale(1.24);opacity:0}}
+@media(max-width:560px){.voice-call-card{width:calc(100vw - 24px);min-height:min(500px,72dvh);padding:32px 22px 24px;border-radius:24px}.voice-person-orb{width:100px;height:100px}.voice-call-card h2{font-size:24px}.voice-control{width:56px;height:56px}}
+@media(max-width:700px){.head-actions .voice-call-launch{flex:0 0 30px}.head-actions{overflow-x:auto;scrollbar-width:none}.head-actions::-webkit-scrollbar{display:none}}
