@@ -1,0 +1,51 @@
+/* Last-loaded layout safeguards. Keep nested grids and overlays inside their
+   own track so fixed/mobile controls cannot paint over neighboring content. */
+*,*::before,*::after{min-width:0}
+.layout,.sidebar,.people,.chat-area,.view{min-width:0}
+.view-grid>*{min-width:0}
+.modal-backdrop{overflow-y:auto;overscroll-behavior:contain;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));}
+.modal{width:min(100%,420px);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;}
+.contact-card{width:100%;min-width:0}
+.contact-card h2,.contact-card p{max-width:100%;overflow-wrap:anywhere}
+.contact-qr{width:max-content;max-width:100%;min-width:0;aspect-ratio:1;display:grid;place-items:center;overflow:hidden}
+.contact-qr>canvas,.contact-qr>img{display:block!important;width:min(170px,calc(100vw - 100px))!important;height:min(170px,calc(100vw - 100px))!important;max-width:100%!important;max-height:100%!important;aspect-ratio:1;object-fit:contain}
+
+/* Keep the composer in the viewport; only the conversation history scrolls. */
+.layout.chat-open{height:100vh;height:100dvh;min-height:0;max-height:100dvh;overflow:hidden}
+.layout.chat-open>.chat-area{height:100%;min-height:0;max-height:100%;overflow:hidden;display:flex;flex-direction:column}
+.layout.chat-open>.chat-area>.chat-header,.layout.chat-open>.chat-area>.message-search,.layout.chat-open>.chat-area>.composer{flex:0 0 auto}
+.layout.chat-open>.chat-area>.messages{flex:1 1 0;min-height:0;max-height:none;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
+.layout.chat-open>.chat-area>.reply-banner{flex:0 0 auto}
+
+@media(max-width:700px){
+  html,body,#app{width:100%;min-width:0;min-height:100%;overflow-x:hidden}
+  .layout.chat-open{width:100%;height:100vh;height:100dvh;min-height:0;max-height:100dvh;margin:0;overflow:hidden;grid-template-columns:64px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+  .layout.chat-open>.sidebar{grid-column:1;grid-row:1;position:relative;width:auto;min-width:0;height:100%;min-height:0;align-self:stretch;overflow:visible}
+  .layout.chat-open>.people{display:none!important}
+  .layout.chat-open>.chat-area{grid-column:2;grid-row:1;width:100%;min-width:0;min-height:0;height:100%;max-height:100%;overflow:hidden}
+  .layout.chat-open .chat-header{width:100%;min-width:0;height:70px;min-height:70px;gap:8px;padding:0 10px;overflow:hidden}
+  .layout.chat-open .chat-header>.person{flex:1 1 auto;min-width:0;overflow:hidden;gap:8px}
+  .layout.chat-open .chat-header>.person>div:last-child{min-width:0;overflow:hidden}
+  .layout.chat-open .chat-header>.person b{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .layout.chat-open .head-actions{flex:0 1 47%;width:47%;max-width:47%;min-width:0;display:flex;flex-flow:row nowrap;align-items:center;justify-content:flex-end;gap:5px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:none;overscroll-behavior-x:contain}
+  .layout.chat-open .head-actions::-webkit-scrollbar{display:none}
+  .layout.chat-open .head-actions .icon-btn{flex:0 0 29px;width:29px;height:29px;}
+  .layout.chat-open .head-actions .break-vibe{flex:0 0 auto;white-space:nowrap}
+  .layout.chat-open .message-search{flex:0 0 auto;width:100%;min-width:0;display:flex;gap:6px;padding:7px 10px}
+  .layout.chat-open .message-search input{flex:1 1 auto;width:1px;min-width:0}
+  .layout.chat-open .messages{flex:1 1 auto;width:100%;min-width:0;min-height:0;overflow-x:hidden;overflow-y:auto;padding:16px 12px 20px}
+  .layout.chat-open .message{max-width:85%;min-width:0}
+  .layout.chat-open .bubble{overflow-wrap:anywhere}
+  .layout.chat-open .composer{flex:0 0 auto;width:100%;min-width:0;padding:10px 10px max(12px,env(safe-area-inset-bottom));gap:6px}
+  .layout.chat-open .composer input{width:1px;min-width:0;flex:1 1 auto}
+  .layout.chat-open .composer .send{flex:none;padding:0 13px}
+  .layout:not(.chat-open){grid-template-columns:64px minmax(0,1fr)}
+  .layout:not(.chat-open)>.view{grid-column:2;grid-row:1;min-width:0;width:100%;}
+  .view-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:430px){
+  .modal-backdrop{padding-left:10px;padding-right:10px}
+  .modal{padding:18px;max-height:calc(100dvh - 20px)}
+  .contact-qr{padding:8px}
+  .contact-qr>canvas,.contact-qr>img{width:min(150px,calc(100vw - 72px))!important;height:min(150px,calc(100vw - 72px))!important}
+}
