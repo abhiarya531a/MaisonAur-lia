@@ -21,8 +21,10 @@
 .message.menu-open{z-index:60}
 .message.menu-open .message-hover-tools{z-index:61}
 .message-more-menu-floating{position:fixed!important;z-index:10010!important;top:0;left:0;right:auto;max-width:calc(100vw - 16px);max-height:min(240px,calc(100dvh - 24px));overflow-y:auto;overscroll-behavior:contain}
-.message{max-width:65%}
-.message .bubble{max-width:100%;overflow-wrap:anywhere;word-break:normal}
+#messages>.message{width:fit-content;max-width:65%;min-width:0}
+#messages>.message>.bubble{box-sizing:border-box;width:fit-content;max-width:100%;min-width:0;overflow-wrap:anywhere;word-break:normal;white-space:pre-wrap}
+#messages>.message .chat-attachment,#messages>.message .attachment-image-link,#messages>.message .chat-attachment-image,#messages>.message .chat-attachment-video,#messages>.message .chat-attachment-file{max-width:100%;min-width:0}
+#messages>.message .chat-attachment-video{width:100%}
 .message-hover-tools{z-index:15}
 .message-hover-tools>button{border-color:#c9d3cb;color:#294a37;box-shadow:0 3px 10px #17271c25}
 .message-hover-tools>button.message-more{font-size:17px;font-weight:800;letter-spacing:.5px}
