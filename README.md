@@ -24,7 +24,7 @@ The Supabase project URL and publishable key are configured in `app.js`. In the 
 - One-to-one voice calls with friends and Vibe matches. Calls use direct WebRTC routes with STUN assistance and deliberately do not configure TURN relays; calls end with a clear message if a direct route cannot connect. HTTPS and microphone permission are required.
 - Match Vibe requests guarded by a server-side 50-message minimum.
 - One active Vibe Sync per person, enforced with database locking; either partner can end it while keeping chat history.
-- Live Ludo and Math Duel for Match Vibe partners; friend arcade games include Connect Four, Guess the Word, Memory Match, Skribbl.io, Who's Most Likely To, Truth or Dare, and Tic-Tac-Toe. Friend rooms support up to four players, except Tic-Tac-Toe (two), and can accept more invites while active.
+- Live Ludo and Math Duel for Match Vibe partners; friend arcade games include Connect Four, Guess the Word, Memory Match, Skribbl.io, Who's Most Likely To, Truth or Dare, and Tic-Tac-Toe. Friend rooms support up to four players, except Tic-Tac-Toe (two), can accept invites while active, and handle room departures with a five-second close for two-player rooms or a freed seat in larger rooms.
 - Realtime profile/status, friendship, request, group, shared-plan and game-session updates, with a short polling fallback.
 - Per-chat pin, mute and archive controls, with All, Unread and Archived filters.
 - In-chat text search, quoted replies, emoji reactions and browser emoji insertion.
