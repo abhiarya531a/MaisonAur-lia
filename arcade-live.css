@@ -10,3 +10,24 @@
 .live-sudoku-board{display:grid;grid-template-columns:repeat(9,minmax(24px,1fr));max-width:370px;margin:14px auto;border:2px solid #667568}.live-sudoku-board button{aspect-ratio:1;border:1px solid #d9ddd5;border-radius:0;background:#fffefa;color:#28372d;font-size:14px}.live-sudoku-board button:nth-child(3n){border-right:2px solid #879187}.live-sudoku-board button:nth-child(9n){border-right:0}.live-sudoku-board button:nth-child(n+19):nth-child(-n+27),.live-sudoku-board button:nth-child(n+46):nth-child(-n+54){border-bottom:2px solid #879187}.live-sudoku-board button.given{background:#eff0e9;font-weight:700}.live-sudoku-board button.selected{background:#dcebdc}.live-sudoku-numbers{display:flex;justify-content:center;flex-wrap:wrap;gap:5px;margin:10px}.live-sudoku-numbers button{width:33px;height:33px;border-radius:8px;background:#f0f1eb;color:#33453a}
 .live-memory-board{display:grid;grid-template-columns:repeat(4,minmax(52px,1fr));gap:8px;max-width:370px;margin:16px auto}.live-memory-board button{aspect-ratio:1;border-radius:12px;background:#dfe9df;color:#375542;font-size:25px}.live-memory-board button.matched{background:#f6e7db}.live-memory-board button:disabled{opacity:1}
 @media(max-width:520px){.live-arcade-invite{align-items:flex-start;flex-direction:column}.arcade-invite{display:grid;grid-template-columns:38px minmax(0,1fr);width:100%}.live-arcade-choice{margin-left:0}.live-arcade-choice button{font-size:9px}.live-daily-boards{gap:7px}.live-sudoku-board button{font-size:11px}.live-connect-board{gap:3px;padding:7px}}
+.live-connect-hole.player-3{background:#8f6bd1}.live-connect-hole.player-4{background:#4dbb8a}
+.live-connect-hole.winning{outline:4px solid #f8d75c;outline-offset:-4px;box-shadow:0 0 0 3px #f8d75c,0 0 18px #f8d75c;animation:connect-win-pulse .75s ease-in-out infinite alternate}
+@keyframes connect-win-pulse{to{filter:brightness(1.18);transform:scale(.92)}}
+.live-arcade-invite-control{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:15px;padding-top:12px;border-top:1px solid #e8e8df}.live-arcade-invite-control select{min-width:140px;flex:1;padding:8px;border:1px solid #deddd4;border-radius:8px;background:#fffefa;color:#28372d;font:inherit;font-size:11px}.live-arcade-invite-control small{width:100%;color:#7b827a;font-size:10px}
+.live-memory-board button{perspective:800px;padding:0;background:transparent;overflow:visible}
+.live-memory-inner{position:relative;display:block;width:100%;height:100%;min-height:68px;transform-style:preserve-3d}
+.live-memory-front,.live-memory-back{position:absolute;inset:0;display:grid;place-items:center;border-radius:12px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.live-memory-front{background:#dfe9df;color:#375542;font-size:25px}.live-memory-back{transform:rotateY(180deg);background:#f6e7db;font-size:28px}
+.live-memory-board button.revealed .live-memory-inner,.live-memory-board button.matched .live-memory-inner{transform:rotateY(180deg)}
+.live-memory-board button.flip .live-memory-inner{animation:memory-flip-in .42s ease both}
+.live-memory-board button.unflip .live-memory-inner{animation:memory-flip-out .42s ease both}
+@keyframes memory-flip-in{from{transform:rotateY(0)}to{transform:rotateY(180deg)}}
+@keyframes memory-flip-out{from{transform:rotateY(180deg)}to{transform:rotateY(0)}}
+.live-memory-board button.matched .live-memory-back{background:#e7f0dc;box-shadow:inset 0 0 0 2px #a8c19b}
+.live-round-score{margin:8px 0 14px;color:#768076;font-size:11px}
+.live-skribbl-canvas{display:block;width:100%;max-height:45vh;margin:12px 0;border:1px solid #dcded4;border-radius:10px;background:#fff;touch-action:none}
+.live-draw-tools{display:flex;align-items:center;gap:12px;margin:9px 0}.live-draw-tools label{display:flex;align-items:center;gap:5px;font-size:11px}
+.live-mostlikely-prompt,.live-truth-prompt{text-align:center;font:600 20px var(--display);color:#354b3b;margin:20px 0}
+.live-mostlikely-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.live-mostlikely-options button{padding:11px;border:1px solid #e2e3d9;border-radius:10px;background:#f5f5ee;color:#34463a}.live-mostlikely-options button:disabled{opacity:1}
+.live-truth-actions{display:flex;justify-content:center;gap:8px;margin:17px 0}
+.live-tictactoe-board{display:grid;grid-template-columns:repeat(3,minmax(70px,110px));justify-content:center;gap:7px;margin:20px auto}.live-tictactoe-board button{aspect-ratio:1;border:1px solid #d9dfd5;border-radius:12px;background:#f5f6f0;color:#375542;font:600 34px var(--display)}.live-tictactoe-board button.winning{background:#dcebdc;box-shadow:inset 0 0 0 3px #78a782}.live-tictactoe-board button:disabled{opacity:1}
