@@ -82,3 +82,24 @@
 .block-inline-unblock:focus-visible{outline:2px solid #d77d64;outline-offset:2px}
 .chat-header .person>div{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
 .chat-header .person>div>small{color:#778478}
+.video-call-launch{color:#315f45!important}
+.head-actions>.video-call-header-button{width:40px;height:40px;min-width:40px;flex:0 0 40px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:1px solid #e3e5df;border-radius:12px;background:#fff;color:#315f45;cursor:pointer}
+.head-actions>.video-call-header-button:hover{background:#edf5ed;transform:translateY(-1px)}
+.head-actions>.video-call-header-button svg{display:block;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.video-call-launch svg{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.video-call-card{width:min(760px,calc(100vw - 32px));min-height:0;padding:42px 28px 24px}
+.video-call-card:before,.video-call-card:after{display:none}
+.video-call-card .voice-call-topline{top:18px}
+.video-call-stage{position:relative;z-index:1;width:min(100%,680px);aspect-ratio:16/9;margin:5px auto 16px;overflow:hidden;border:1px solid #d9e4d7;border-radius:18px;background:radial-gradient(ellipse at center,#384d40,#17241c);box-shadow:0 12px 34px #14251c2a}
+.video-remote-wrap,.video-remote-wrap video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.video-call-placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:linear-gradient(145deg,#344b3d,#1e2e24);color:#fff}
+.video-call-placeholder[hidden]{display:none}
+.video-call-placeholder span{width:72px;height:72px;display:grid;place-items:center;border:3px solid #ffffff80;border-radius:50%;background:linear-gradient(145deg,#efa07a,#c86e62);font-size:24px;font-weight:700}
+.video-call-placeholder b{font-size:13px}
+.video-local-preview{position:absolute;right:14px;bottom:14px;z-index:2;width:clamp(78px,20%,150px);aspect-ratio:3/4;object-fit:cover;border:2px solid #fff;border-radius:13px;background:#26372c;box-shadow:0 5px 18px #0005;transform:scaleX(-1)}
+.video-call-card h2{font:600 22px var(--display,Georgia,serif)}
+.video-call-card .voice-call-controls{margin-top:14px}
+.voice-control.camera{background:#536c5b;font-size:20px}
+.voice-control.camera.is-muted{background:#d9e1d6;color:#47574a}
+@media(max-width:560px){.video-call-card{width:calc(100vw - 18px);padding:38px 12px 18px;border-radius:20px}.video-call-stage{width:100%;border-radius:13px}.video-call-card .voice-call-note{max-width:290px;margin-top:16px;line-height:1.5}.video-call-card .voice-call-controls{gap:15px}.video-call-card .voice-control{width:52px;height:52px}}
+@media(max-width:700px){.head-actions>.video-call-header-button{width:38px;height:38px;min-width:38px;flex-basis:38px}}
