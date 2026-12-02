@@ -115,4 +115,10 @@
 .voice-call-controls .voice-control.mute.is-muted,.voice-call-controls .voice-control.camera.is-muted{background:#d9e1d6;color:#34483a}
 .voice-call-controls .voice-control.decline{min-width:88px;background:linear-gradient(145deg,#ed7771,#d94c52);font-size:12px}
 .voice-call-controls .voice-control.accept{min-width:88px;background:linear-gradient(145deg,#58a879,#317750);font-size:12px}
+.call-control-image{position:relative;width:21px;height:21px;flex:0 0 21px;display:inline-grid;place-items:center;overflow:hidden}
+.call-control-image img{display:block;width:100%;height:100%;object-fit:contain;filter:invert(1);mix-blend-mode:screen}
+.call-control-image.is-muted img{filter:none;mix-blend-mode:multiply}
+.call-control-image i{display:none;position:absolute;left:2px;top:9px;width:18px;height:2px;border-radius:2px;background:#fff;box-shadow:0 0 2px #263a2e;transform:rotate(-48deg)}
+.call-control-image.is-muted i{display:block}
+.call-control-label{display:inline-block}
 @media(max-width:560px){.voice-call-controls .voice-control{min-width:0;height:46px;padding:0 12px;font-size:11px}.voice-call-controls .voice-control.mute,.voice-call-controls .voice-control.camera{min-width:0}.video-call-card .voice-call-controls{gap:7px;padding:7px 8px}.video-call-card .voice-call-controls .voice-control{height:44px;padding:0 9px;font-size:10px}.voice-call-controls .voice-control.decline,.voice-call-controls .voice-control.accept{min-width:0}}
