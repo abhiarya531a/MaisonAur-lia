@@ -241,3 +241,23 @@ render=function(){const result=renderBeforeCallHistory();ensureCallsNavigation()
 const receiveVoiceCallBeforeHistory=receiveVoiceCallRow;
 receiveVoiceCallRow=async function(row,eventType){const result=await receiveVoiceCallBeforeHistory(row,eventType);if(page==='calls')loadCallHistory(true);return result};
 document.addEventListener('click',event=>{const voice=event.target.closest('[data-call-voice]');if(voice){event.preventDefault();event.stopImmediatePropagation();startVoiceCall(voice.dataset.callVoice,'voice');return}const message=event.target.closest('[data-call-message]');if(message){event.preventDefault();event.stopImmediatePropagation();action('message',message.dataset.callMessage)}},true);
+
+function pendingVibeRequestFor(targetId){return state.vibeRequests.find(request=>request.expires>Date.now()&&((request.from===authUser?.id||request.from==='me')&&request.to===targetId||(request.to===authUser?.id||request.to==='me')&&request.from===targetId))}
+function refreshVibeRequestButtons(){if(page!=='match')return;document.querySelectorAll('[data-action="send-vibe"][data-id]').forEach(button=>{const targetId=button.dataset.id,request=pendingVibeRequestFor(targetId);if(!request)return;button.disabled=true;button.textContent=(request.from===authUser?.id||request.from==='me')?'Match Vibe request sent':'They sent you a request · see Requests';button.setAttribute('aria-label',button.textContent)})}
+const renderBeforeVibeRequestButtons=render;
+render=function(){const result=renderBeforeVibeRequestButtons();refreshVibeRequestButtons();return result};
+const actionBeforeVibeRequestGuard=action;
+action=async function(kind,id){
+ if(kind!=='send-vibe')return actionBeforeVibeRequestGuard(kind,id);
+ const conversation=state.chats.find(chat=>chat.id===id);
+ if((conversation?.messages.length||0)<50){toast('Share 50 messages first');return}
+ if(state.matched.some(match=>match.id===id)){toast(`You already have a Vibe Sync with ${person(id).display_name}`);return}
+ const pending=pendingVibeRequestFor(id);
+ if(pending){toast((pending.from===authUser?.id||pending.from==='me')?`You already sent a Match Vibe request to ${person(id).display_name}`:`${person(id).display_name} already sent you a Match Vibe request`);return}
+ if(authUser){
+  const {data,error}=await sb.rpc('create_vibe_request',{target:id});
+  if(error){toast(error.message);return}
+  state.vibeRequests.push({id:data||`v${Date.now()}`,from:authUser.id,to:id,type:'vibe',expires:Date.now()+86400000});
+ }else state.vibeRequests.push({id:`v${Date.now()}`,from:'me',to:id,type:'vibe',expires:Date.now()+86400000});
+ save();render();toast('Match Vibe invitation sent');
+};
