@@ -29,7 +29,7 @@ let state = fresh(), page='chats', authMode='login', authUser=null, realtimeChan
 try { const saved=localStorage.getItem('vibesync-demo'); if(saved) state={...fresh(),...JSON.parse(saved)} } catch {}
 function save(){try{localStorage.setItem('vibesync-demo',JSON.stringify(state))}catch{}}
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2600)}
-function person(id){return state.people.find(p=>p.id===id)||{id,username:'unknown',display_name:'Vibesync user',emoji:'✨'}}
+function person(id){if(authUser&&id===authUser.id)return state.profile;return state.people.find(p=>p.id===id)||{id,username:'unknown',display_name:'Vibesync user',emoji:'✨'}}
 function avatar(p,cls=''){return `<div class="avatar ${cls}">${esc(p.emoji||initials(p.display_name))}</div>`}
 function countUnread(){return state.chats.reduce((n,c)=>n+(c.unread||0),0)}
 function render(){ if(!authUser){renderAuth();return} const current=state.chats.find(c=>c.id===state.active);const layout=document.createElement('div');layout.className='layout '+(page==='chats'&&!!state.active?'chat-open':'');
