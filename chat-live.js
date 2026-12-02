@@ -95,20 +95,9 @@ const deleteOwnMessageBeforeMenu=deleteOwnMessage;
 deleteOwnMessage=async function(id){document.querySelectorAll('.message.menu-open').forEach(node=>node.classList.remove('menu-open'));return deleteOwnMessageBeforeMenu(id)};
 
 function resetMessageMenu(menu){menu.hidden=true;menu.classList.remove('message-more-menu-floating');menu.style.removeProperty('top');menu.style.removeProperty('left');menu.style.removeProperty('right');menu.style.removeProperty('position');menu.style.removeProperty('visibility');menu.style.removeProperty('z-index')}
-function placeMessageMenu(menu,message,trigger){
- const messages=document.querySelector('.messages'),composer=document.querySelector('.composer'),area=messages?.getBoundingClientRect();if(!area)return;
- menu.classList.add('message-more-menu-floating');menu.hidden=false;menu.style.visibility='hidden';menu.style.top='0px';menu.style.left='0px';menu.style.right='auto';
- const box=menu.getBoundingClientRect(),anchor=trigger.getBoundingClientRect(),bottom=composer?.getBoundingClientRect().top??area.bottom;
- const topLimit=Math.max(area.top+6,8),bottomLimit=Math.min(area.bottom-6,bottom-8);
- let top=anchor.bottom+6;if(top+box.height>bottomLimit)top=anchor.top-box.height-6;top=Math.min(Math.max(top,topLimit),Math.max(topLimit,bottomLimit-box.height));
- const preferred=anchor.left;
- const minLeft=Math.max(8,area.left+6),maxLeft=Math.max(minLeft,Math.min(innerWidth-box.width-8,area.right-box.width-6));
- let left=Math.min(Math.max(preferred,minLeft),maxLeft);
- menu.style.top=`${top}px`;menu.style.left=`${left}px`;menu.style.visibility='visible';menu.style.zIndex='10010';
-}
 document.addEventListener('click',event=>{
  const more=event.target.closest('[data-message-more]');
- if(more){event.preventDefault();event.stopImmediatePropagation();const message=more.closest('.message'),menu=message?.querySelector('.message-more-menu'),opening=menu?.hidden;document.querySelectorAll('.message-more-menu').forEach(resetMessageMenu);document.querySelectorAll('.message.menu-open').forEach(item=>item.classList.remove('menu-open'));if(menu&&opening){message.classList.add('menu-open');placeMessageMenu(menu,message,more)}return}
+ if(more){event.preventDefault();event.stopImmediatePropagation();const message=more.closest('.message'),menu=message?.querySelector('.message-more-menu'),opening=menu?.hidden;document.querySelectorAll('.message-more-menu').forEach(resetMessageMenu);document.querySelectorAll('.message.menu-open').forEach(item=>item.classList.remove('menu-open'));if(menu&&opening){message.classList.add('menu-open');menu.hidden=false}return}
  if(!event.target.closest('.message-more-menu')){document.querySelectorAll('.message-more-menu').forEach(resetMessageMenu);document.querySelectorAll('.message.menu-open').forEach(message=>message.classList.remove('menu-open'))}
 },true);
 document.addEventListener('scroll',event=>{if(!event.target?.matches?.('.messages'))return;document.querySelectorAll('.message-more-menu').forEach(resetMessageMenu);document.querySelectorAll('.message.menu-open').forEach(message=>message.classList.remove('menu-open'))},true);
