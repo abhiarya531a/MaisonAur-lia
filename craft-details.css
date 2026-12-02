@@ -1,0 +1,36 @@
+.chat-header .person small:before{content:none!important}
+
+/* Friends: an Instagram-inspired presence rail and profile notes. */
+.friends-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:22px}
+.friends-heading h1{margin-bottom:4px}
+.friends-heading h1 span{font:500 16px var(--font);color:#8c9287;vertical-align:middle}
+.friends-heading .view-sub{margin-bottom:0}
+.friends-heading>.secondary{flex:none;white-space:nowrap}
+.friends-presence{padding:17px 18px 15px;margin:0 0 26px;background:linear-gradient(110deg,#fffefa,#f0f3eb);border:1px solid #e8e8dd;border-radius:16px;box-shadow:0 4px 18px #34483708}
+.presence-heading{display:flex;align-items:baseline;gap:9px;margin-bottom:13px}
+.presence-heading b,.friends-list-heading h2{font:600 16px var(--display);color:#34463a}
+.presence-heading span,.friends-list-heading>span{font-size:10px;color:#8b9187}
+.presence-rail{display:flex;gap:17px;overflow-x:auto;padding:26px 3px 4px;scrollbar-width:thin;scrollbar-color:#c7d0c1 transparent}
+.presence-person{position:relative;display:grid;justify-items:center;gap:7px;flex:none;width:66px;padding:0;background:transparent;color:#48564b}
+.presence-person:hover .presence-avatar>.avatar{transform:scale(1.05)}
+.presence-avatar{position:relative;display:block;width:56px;height:56px;padding:3px;border:1.5px solid #b9775e;border-radius:50%;background:linear-gradient(140deg,#e9c78d,#bb715e,#6d8b69)}
+.presence-avatar>.avatar{width:100%;height:100%;border:2px solid #fffefa;transition:transform .18s ease}
+.presence-person>b{max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;font-weight:600}
+.status-cloud{position:absolute;z-index:2;left:14px;top:-23px;display:-webkit-box;width:max-content;max-width:142px;padding:6px 9px;border:1px solid #e7e4da;border-radius:13px;background:#fffefa;color:#455348;font-size:9px;font-weight:500;line-height:1.3;box-shadow:0 3px 10px #29372d14;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal}
+.status-cloud:after{content:"";position:absolute;left:9px;bottom:-4px;width:7px;height:7px;background:#fffefa;border-right:1px solid #e7e4da;border-bottom:1px solid #e7e4da;transform:rotate(45deg)}
+.presence-avatar .status-cloud{left:14px;top:-20px;max-width:145px}
+.avatar-status-wrap{position:relative;flex:none;display:block;width:42px;height:42px;margin-top:12px}
+.avatar-status-wrap>.avatar{width:42px;height:42px}
+.person-card{align-items:center;gap:12px}
+.person-card .details{overflow:hidden}
+.person-card .details b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.person-card .avatar-status-wrap .status-cloud{left:13px;top:-18px}
+.friends-list-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 2px 12px}
+.friends-list-heading h2{margin:0}
+.friends-grid .friend-card{padding:18px 17px 16px;min-width:0;background:linear-gradient(145deg,#fffefa 60%,#f7f7f0);}
+.friends-grid .friend-card .bio{min-height:35px;margin:17px 0 8px}
+.friends-grid .row-actions{padding-top:12px;border-top:1px solid #eeece4}
+.friends-grid .row-actions .primary{flex:1}
+.friends-grid .row-actions .danger{background:transparent;color:#987d72;border:1px solid #eee5dc}
+.friends-grid .row-actions .danger:hover{background:#f6e9e4;color:#a34e3a}
+@media(max-width:700px){.friends-heading{align-items:flex-start}.friends-heading h1{font-size:29px}.friends-heading>.secondary{padding:9px 10px;font-size:10px}.friends-presence{padding:14px 12px;margin-bottom:21px}.presence-rail{gap:13px}.friends-list-heading>span{font-size:9px}.friends-grid{grid-template-columns:1fr}.friends-grid .friend-card{padding:15px}}

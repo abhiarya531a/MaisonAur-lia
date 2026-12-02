@@ -1,0 +1,1 @@
+.group-poll-list{display:grid;gap:10px;max-height:40vh;overflow:auto;margin:12px 0}.group-poll-card{background:#f3f2eb;border:1px solid #e6e3da;border-radius:10px;padding:11px;display:grid;gap:8px}.group-poll-card>b{font-size:12px}.group-poll-card>small{color:#788074;font-size:9px}.group-poll-button{margin:0 0 12px 7px}.ranked-toggle input{accent-color:#347354}
