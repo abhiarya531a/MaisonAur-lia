@@ -14,7 +14,7 @@ chatPanel=function(c){
 const chatPanelBeforeVoiceCalls=chatPanel;
 chatPanel=function(chat){
  const html=chatPanelBeforeVoiceCalls(chat),canCall=!!authUser&&(state.people.some(person=>person.id===chat.id&&person.friend)||state.matched.some(person=>person.id===chat.id));
- return canCall?html.replace('<div class="head-actions">','<div class="head-actions"><button class="icon-btn voice-call-launch" type="button" data-voice-call="'+esc(chat.id)+'" title="Start voice call" aria-label="Start voice call">☎</button>'):html;
+ return canCall?html.replace('<div class="head-actions">','<div class="head-actions"><button class="icon-btn voice-call-launch" type="button" data-voice-call="'+esc(chat.id)+'" title="Start voice call" aria-label="Start voice call">📞</button>'):html;
 };
 
 function rebuildMessageReactionSummary(message){
