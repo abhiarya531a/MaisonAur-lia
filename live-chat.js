@@ -1,0 +1,7 @@
+let liveMessagePollTimer=null,liveMessagePollBusy=false,liveMessagePollCursor=null;
+function initialLiveMessageCursor(){const received=state.chats.flatMap(c=>c.dbMessages||[]).filter(m=>m[0]==='in'&&m[5]).map(m=>new Date(m[5]).getTime()).filter(Number.isFinite);const latest=received.reduce((max,time)=>Math.max(max,time),0),edge=latest?latest-1500:Date.now()-8000;return new Date(edge).toISOString()}
+async function pollIncomingMessages(){if(!authUser||!sb||liveMessagePollBusy||document.hidden)return;liveMessagePollBusy=true;try{if(!liveMessagePollCursor)liveMessagePollCursor=initialLiveMessageCursor();const {data,error}=await sb.from('messages').select('*').eq('receiver_id',authUser.id).gte('created_at',liveMessagePollCursor).order('created_at',{ascending:true}).limit(250);if(error)return;for(const message of data||[])receiveMessageRow(message);if(data?.length){const newest=Math.max(...data.map(m=>new Date(m.created_at).getTime()).filter(Number.isFinite));if(Number.isFinite(newest))liveMessagePollCursor=new Date(newest-1500).toISOString()}}finally{liveMessagePollBusy=false}}
+function startLiveMessagePolling(){clearInterval(liveMessagePollTimer);liveMessagePollCursor=null;pollIncomingMessages();liveMessagePollTimer=setInterval(pollIncomingMessages,4000)}
+const initAfterProfileBeforeLiveMessages=initAfterProfile;initAfterProfile=async function(){await initAfterProfileBeforeLiveMessages();startLiveMessagePolling()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollIncomingMessages()});
+if(authUser)startLiveMessagePolling();
