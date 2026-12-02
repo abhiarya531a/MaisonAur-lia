@@ -131,6 +131,7 @@
 .call-control-image.is-muted i{display:block}
 .call-control-label{display:inline-block}
 .call-mini-bar{position:fixed;z-index:10002;top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);width:min(520px,calc(100vw - 20px));min-height:56px;display:flex;align-items:center;gap:9px;padding:6px 8px 6px 14px;border:1px solid #ffffff40;border-radius:16px;background:linear-gradient(120deg,#286b49,#1d573b);color:#fff;box-shadow:0 12px 34px #132b1d55;font-family:var(--sans,Arial,sans-serif);backdrop-filter:blur(18px);animation:call-mini-in .18s ease-out}
+.modal-backdrop.call-ui-minimized{opacity:0!important;pointer-events:none!important;transition:none!important}
 .call-mini-restore{min-width:0;flex:1;display:flex;align-items:center;gap:10px;padding:3px 2px;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
 .call-mini-dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#8de1a1;box-shadow:0 0 0 4px #ffffff20}
 .call-mini-person{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:750}
