@@ -94,11 +94,25 @@ editOwnMessage=async function(id){document.querySelectorAll('.message.menu-open'
 const deleteOwnMessageBeforeMenu=deleteOwnMessage;
 deleteOwnMessage=async function(id){document.querySelectorAll('.message.menu-open').forEach(node=>node.classList.remove('menu-open'));return deleteOwnMessageBeforeMenu(id)};
 
+function resetMessageMenu(menu){menu.hidden=true;menu.classList.remove('message-more-menu-floating');menu.style.removeProperty('top');menu.style.removeProperty('left');menu.style.removeProperty('right');menu.style.removeProperty('position');menu.style.removeProperty('visibility');menu.style.removeProperty('z-index')}
+function placeMessageMenu(menu,message,trigger){
+ const messages=document.querySelector('.messages'),composer=document.querySelector('.composer'),area=messages?.getBoundingClientRect();if(!area)return;
+ menu.classList.add('message-more-menu-floating');menu.hidden=false;menu.style.visibility='hidden';menu.style.top='0px';menu.style.left='0px';menu.style.right='auto';
+ const box=menu.getBoundingClientRect(),anchor=trigger.getBoundingClientRect(),bottom=composer?.getBoundingClientRect().top??area.bottom;
+ const topLimit=Math.max(area.top+6,8),bottomLimit=Math.min(area.bottom-6,bottom-8),room=bottomLimit-topLimit;
+ let top=anchor.top-box.height-8;if(top<topLimit)top=anchor.bottom+8;if(top+box.height>bottomLimit)top=Math.max(topLimit,bottomLimit-box.height);top=Math.min(Math.max(top,topLimit),Math.max(topLimit,bottomLimit-box.height));
+ const side=message.classList.contains('in')?anchor.right+8:anchor.left-box.width-8,other=message.classList.contains('in')?anchor.left-box.width-8:anchor.right+8;
+ const minLeft=Math.max(8,area.left+6),maxLeft=Math.max(minLeft,Math.min(innerWidth-box.width-8,area.right-box.width-6));
+ let left=side>=minLeft&&side<=maxLeft?side:other;if(left<minLeft||left>maxLeft)left=Math.min(Math.max(anchor.left,minLeft),maxLeft);
+ menu.style.top=`${top}px`;menu.style.left=`${left}px`;menu.style.visibility='visible';menu.style.zIndex='10010';
+}
 document.addEventListener('click',event=>{
  const more=event.target.closest('[data-message-more]');
- if(more){event.preventDefault();event.stopImmediatePropagation();const message=more.closest('.message'),menu=message?.querySelector('.message-more-menu'),opening=menu?.hidden;document.querySelectorAll('.message-more-menu').forEach(item=>item.hidden=true);document.querySelectorAll('.message.menu-open').forEach(item=>item.classList.remove('menu-open'));if(menu){menu.hidden=!opening;message.classList.toggle('menu-open',!!opening)}return}
- if(!event.target.closest('.message-more-menu')){document.querySelectorAll('.message-more-menu').forEach(menu=>menu.hidden=true);document.querySelectorAll('.message.menu-open').forEach(message=>message.classList.remove('menu-open'))}
+ if(more){event.preventDefault();event.stopImmediatePropagation();const message=more.closest('.message'),menu=message?.querySelector('.message-more-menu'),opening=menu?.hidden;document.querySelectorAll('.message-more-menu').forEach(resetMessageMenu);document.querySelectorAll('.message.menu-open').forEach(item=>item.classList.remove('menu-open'));if(menu&&opening){message.classList.add('menu-open');placeMessageMenu(menu,message,more)}return}
+ if(!event.target.closest('.message-more-menu')){document.querySelectorAll('.message-more-menu').forEach(resetMessageMenu);document.querySelectorAll('.message.menu-open').forEach(message=>message.classList.remove('menu-open'))}
 },true);
+document.addEventListener('scroll',event=>{if(!event.target?.matches?.('.messages'))return;document.querySelectorAll('.message-more-menu').forEach(resetMessageMenu);document.querySelectorAll('.message.menu-open').forEach(message=>message.classList.remove('menu-open'))},true);
+window.addEventListener('resize',()=>{document.querySelectorAll('.message-more-menu').forEach(resetMessageMenu);document.querySelectorAll('.message.menu-open').forEach(message=>message.classList.remove('menu-open'))});
 
 window.addEventListener('click',event=>{
  const reply=event.target.closest('[data-reply]');if(reply){reply.closest('.message')?.classList.remove('menu-open');const menu=reply.closest('.message-more-menu');if(menu)menu.hidden=true;return}
