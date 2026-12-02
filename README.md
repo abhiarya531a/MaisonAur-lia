@@ -12,7 +12,7 @@ The Supabase project URL and publishable key are configured in `app.js`. In the 
 
 1. Run [`supabase/schema.sql`](supabase/schema.sql) in the SQL Editor.
 2. Enable email/password under Authentication → Providers. Set the site URL and redirect URLs to your local or deployed site. Confirm email can remain enabled.
-3. Enable Realtime for the `messages` table (and `game_events` to support live game updates).
+3. The latest schema adds profiles, social requests, groups, shared activity, messages, reactions and game sessions to `supabase_realtime`. If you are already deployed, rerun the schema so the publication changes are applied. Live Ludo and math games require this publication update.
 4. For scheduled expiration, enable `pg_cron`, then run the `cron.schedule` statement documented in the SQL file. Requests also expire when the request page is opened.
 
 ## What is included
@@ -23,7 +23,8 @@ The Supabase project URL and publishable key are configured in `app.js`. In the 
 - One-to-one chats, unread counts, incoming message ordering, profile names, bios and statuses.
 - Match Vibe requests guarded by a server-side 50-message minimum.
 - One active Vibe Sync per person, enforced with database locking; either partner can end it while keeping chat history.
-- Ludo board and first-correct-answer math duel interfaces for matched friends.
+- Live two-player Ludo race and first-correct-answer math duel invitations for friends and Match Vibe partners.
+- Realtime profile/status, friendship, request, group, shared-plan and game-session updates, with a short polling fallback.
 - Per-chat pin, mute and archive controls, with All, Unread and Archived filters.
 - In-chat text search, quoted replies, emoji reactions and browser emoji insertion.
 - Read receipts from message `read_at` timestamps.
