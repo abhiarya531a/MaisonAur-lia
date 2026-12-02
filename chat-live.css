@@ -98,6 +98,8 @@
 .video-call-card{position:relative;width:100%;height:100vh;height:100dvh;min-height:0;max-height:none;display:block;padding:0;overflow:hidden;border:0;border-radius:0;background:#101b15;box-shadow:none;text-align:left}
 .video-call-card:before,.video-call-card:after{display:none}
 .video-call-card .voice-call-topline{position:absolute;top:calc(env(safe-area-inset-top) + 20px);left:24px;z-index:3;display:flex;padding:10px 13px;border:1px solid #ffffff30;border-radius:999px;background:#101b1570;color:#fff;backdrop-filter:blur(12px)}
+.call-minimize{width:25px;height:25px;flex:0 0 25px;display:grid;place-items:center;margin-left:10px;border:1px solid #ffffff55;border-radius:50%;background:#ffffff18;color:inherit;font:500 19px/1 Arial,sans-serif;cursor:pointer}
+.call-minimize:hover{background:#ffffff35}
 .video-call-stage{position:absolute;z-index:0;inset:0;width:100%;height:100%;aspect-ratio:auto;margin:0;overflow:hidden;border:0;border-radius:0;background:radial-gradient(ellipse at center,#344a3d,#101b15);box-shadow:none}
 .video-remote-wrap,.video-remote-wrap video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .video-remote-wrap{background:#101b15}
@@ -128,6 +130,18 @@
 .call-control-image i{display:none;position:absolute;left:2px;top:9px;width:18px;height:2px;border-radius:2px;background:#fff;box-shadow:0 0 2px #263a2e;transform:rotate(-48deg)}
 .call-control-image.is-muted i{display:block}
 .call-control-label{display:inline-block}
+.call-mini-bar{position:fixed;z-index:10002;top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);width:min(520px,calc(100vw - 20px));min-height:56px;display:flex;align-items:center;gap:9px;padding:6px 8px 6px 14px;border:1px solid #ffffff40;border-radius:16px;background:linear-gradient(120deg,#286b49,#1d573b);color:#fff;box-shadow:0 12px 34px #132b1d55;font-family:var(--sans,Arial,sans-serif);backdrop-filter:blur(18px);animation:call-mini-in .18s ease-out}
+.call-mini-restore{min-width:0;flex:1;display:flex;align-items:center;gap:10px;padding:3px 2px;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.call-mini-dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#8de1a1;box-shadow:0 0 0 4px #ffffff20}
+.call-mini-person{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:750}
+.call-mini-type{padding:5px 8px;border:1px solid #ffffff35;border-radius:999px;background:#ffffff12;color:#e4f4e8;font-size:10px;font-weight:700;white-space:nowrap}
+.call-mini-duration{min-width:68px;color:#e8f6ea;font-size:12px;font-variant-numeric:tabular-nums;font-weight:650;white-space:nowrap}
+.call-mini-expand{font-size:18px;line-height:1;opacity:.8}
+.call-mini-hangup{width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;border:0;border-radius:12px;background:#df5a5b;color:#fff;cursor:pointer}
+.call-mini-hangup:hover{background:#ed6a68}
+.call-mini-hangup svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@keyframes call-mini-in{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
+@media(max-width:560px){.call-mini-bar{top:calc(env(safe-area-inset-top) + 5px);width:calc(100vw - 16px);min-height:52px;padding:5px 6px 5px 11px;border-radius:14px;gap:6px}.call-mini-restore{gap:7px}.call-mini-person{font-size:12px}.call-mini-type{padding:5px 6px;font-size:9px}.call-mini-duration{min-width:58px;font-size:11px}.call-mini-hangup{width:36px;height:36px;flex-basis:36px;border-radius:11px}.call-minimize{width:23px;height:23px;flex-basis:23px;margin-left:7px}}
 @media(max-width:560px){.voice-call-controls .voice-control{min-width:0;height:46px;padding:0 12px;font-size:11px}.voice-call-controls .voice-control.mute,.voice-call-controls .voice-control.camera{min-width:0}.video-call-card .voice-call-controls{gap:7px;padding:7px 8px}.video-call-card .voice-call-controls .voice-control{height:44px;padding:0 9px;font-size:10px}.voice-call-controls .voice-control.decline,.voice-call-controls .voice-control.accept{min-width:0}}
 .voice-control.camera-switch{display:none!important}
 .video-switch-top{position:absolute;z-index:5;top:calc(env(safe-area-inset-top) + 20px);right:24px;display:inline-flex;align-items:center;gap:9px;padding:10px 14px;border:1px solid #ffffff38;border-radius:999px;background:#101b1590;color:#fff;font:600 12px/1 var(--sans,Arial,sans-serif);backdrop-filter:blur(14px);cursor:pointer;transition:background .16s ease,transform .16s ease}
