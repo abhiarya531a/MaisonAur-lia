@@ -49,3 +49,22 @@
   .contact-qr{padding:8px}
   .contact-qr>canvas,.contact-qr>img{width:min(150px,calc(100vw - 72px))!important;height:min(150px,calc(100vw - 72px))!important}
 }
+@media(max-width:700px){
+  .layout.inbox-only{width:100%;height:100vh;height:100dvh;min-height:0;max-height:100dvh;overflow:hidden;grid-template-columns:64px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+  .layout.inbox-only>.sidebar{grid-column:1;grid-row:1;width:auto;height:100%;min-height:0;padding:15px 5px;align-items:center;overflow:visible}
+  .layout.inbox-only>.sidebar .brand{font-size:0;padding:0}
+  .layout.inbox-only>.sidebar .nav button{font-size:0}.layout.inbox-only>.sidebar .nav .icon{font-size:20px}
+  .layout.inbox-only>.people{grid-column:2;grid-row:1;display:flex!important;width:100%;height:100%;min-height:0;max-height:100dvh;overflow:hidden;border-right:0}
+  .layout.inbox-only>.chat-area{display:none!important}
+  .layout.inbox-only .people-head{flex:0 0 auto;padding:18px 14px 10px}
+  .layout.inbox-only .chats{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;padding:2px 10px max(20px,env(safe-area-inset-bottom));overscroll-behavior:contain}
+  .layout.inbox-only .chat-row{min-height:68px;padding:11px 9px}
+  .mobile-inbox-back{display:none}
+  .layout.chat-open .mobile-inbox-back{display:grid;place-items:center;flex:0 0 32px;width:32px;height:34px;padding:0;background:transparent;color:#262626;font-size:28px;line-height:1}
+  .layout.chat-open .chat-header{height:auto;min-height:70px;flex-wrap:wrap;align-content:center;overflow:visible}
+  .layout.chat-open .chat-header>.person{flex:1 1 145px;min-width:125px}
+  .layout.chat-open .head-actions{flex:0 0 auto!important;width:auto!important;max-width:none!important;min-width:0;overflow:visible!important}
+  .layout.chat-open .head-actions>.chat-call-button{flex:0 0 auto!important;width:auto!important;min-width:46px;height:34px;padding:0 7px}
+  .layout.chat-open .head-actions>.chat-play-button{flex:0 0 auto!important;width:auto!important;min-width:82px;height:34px;padding:0 8px}
+  .layout.chat-open .head-actions>.chat-more-menu>.chat-more-toggle{flex:0 0 34px;width:34px;height:34px}
+}
