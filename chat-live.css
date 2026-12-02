@@ -1,0 +1,18 @@
+.message{position:relative}
+.message-hover-tools{position:absolute;z-index:5;top:-34px;right:4px;display:flex;gap:5px;align-items:center;opacity:0;pointer-events:none;transition:opacity .14s ease,transform .14s ease;transform:translateY(2px)}
+.message:hover .message-hover-tools,.message:focus-within .message-hover-tools,.message.menu-open .message-hover-tools{opacity:1;pointer-events:auto;transform:translateY(0)}
+.message-hover-tools>button{width:30px;height:30px;display:grid;place-items:center;padding:0;border:1px solid #e4e4e4;border-radius:50%;background:#fff;color:#333;font-size:14px;box-shadow:0 2px 7px #00000012}
+.message-hover-tools>button:hover,.message.menu-open .message-more{background:#f1f1f1}
+.message-more-menu{position:absolute;z-index:7;top:31px;min-width:152px;padding:5px;border:1px solid #e6e6e6;border-radius:10px;background:#fff;box-shadow:0 8px 28px #0002}
+.message.in .message-more-menu,.message.out .message-more-menu{right:0}
+.message-more-menu[hidden]{display:none!important}
+.message-more-menu button{width:100%;display:flex;gap:9px;align-items:center;padding:9px 10px;border-radius:6px;background:transparent;color:#262626;text-align:left;font-size:11px;white-space:nowrap}
+.message-more-menu button:hover{background:#f5f5f5}
+.message-more-menu button[data-message-delete]{color:#e5484d}
+.message-hover-tools .emoji-picker{left:0;top:auto;bottom:calc(100% + 6px);width:218px}
+.message.out .message-hover-tools .emoji-picker{left:auto;right:0}
+.message>.emoji-picker{z-index:8;top:auto;bottom:calc(100% + 6px);left:0;width:224px}
+.message.out>.emoji-picker{left:auto;right:0}
+.message-tools{display:none!important}
+@media(max-width:900px){.message-hover-tools{top:-32px}}
+@media(hover:none){.message-hover-tools{position:static;align-self:flex-end;opacity:1;pointer-events:auto;transform:none;margin:0 3px 3px}.message.in .message-hover-tools,.message.out .message-hover-tools{left:auto;right:auto}.message.in .message-more-menu,.message.out .message-more-menu{left:auto;right:0;top:36px}.message-hover-tools>button{width:28px;height:28px}}
