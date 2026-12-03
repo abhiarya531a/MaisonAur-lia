@@ -1,0 +1,2 @@
+[functions.expire-chat-attachments]
+verify_jwt = false
