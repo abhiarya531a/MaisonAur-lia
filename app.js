@@ -43,8 +43,8 @@ function updateOnlineIndicators(){
  const online=id=>!!id&&onlineUsers.has(id);
  document.querySelectorAll('.chat-row[data-chat]').forEach(row=>{const a=row.querySelector('.avatar'),isOnline=online(row.dataset.chat);a?.classList.toggle('is-online',isOnline);if(a){if(isOnline)a.setAttribute('aria-label','Online');else a.removeAttribute('aria-label')}});
  document.querySelectorAll('.friend-card').forEach(card=>{const button=card.querySelector('[data-action="message"][data-id]'),a=card.querySelector('.person-card .avatar'),isOnline=online(button?.dataset.id);a?.classList.toggle('is-online',isOnline);if(a){if(isOnline)a.setAttribute('aria-label','Online');else a.removeAttribute('aria-label')}});
- const id=page==='chats'?state.active:null,a=document.querySelector('.chat-header .person .avatar'),isOnline=online(id);a?.classList.toggle('is-online',isOnline);
- const name=document.querySelector('.chat-header .person b');if(name){name.parentElement.querySelector('.online-presence-label')?.remove();if(isOnline){const label=document.createElement('span');label.className='online-presence-label';label.textContent='Online';name.after(label)}}
+ const id=page==='chats'?state.active:null,a=document.querySelector('.chat-header .person .avatar'),isOnline=online(id);a?.classList.toggle('is-online',isOnline);if(a){if(isOnline)a.setAttribute('aria-label','Online');else a.removeAttribute('aria-label')}
+ document.querySelectorAll('.chat-header .online-presence-label').forEach(label=>label.remove());
 }
 function subscribeOnlinePresence(){
  if(!sb||!authUser)return;
