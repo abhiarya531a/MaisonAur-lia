@@ -13,6 +13,7 @@ body{background:#fff;color:var(--ig-ink);font-family:'DM Sans',Arial,sans-serif;
 .nav button.active:before{display:none}
 .nav .icon{width:24px;font-size:21px;color:inherit}
 .nav .count{color:var(--ig-blue);font-size:11px}
+.nav .icon svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .profile-mini{border-color:#efefef;padding:17px 10px 0}
 .profile-mini b{color:#262626}.profile-mini small,.sidebar .hint{color:#737373}
 .people{background:#fff;border-color:#efefef}
