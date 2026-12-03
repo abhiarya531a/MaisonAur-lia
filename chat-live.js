@@ -12,8 +12,11 @@ function formatAttachmentSize(bytes){if(!Number(bytes))return 'File';const unit=
 function requestAttachmentLink(message){
  const id=message[3],expiresAt=new Date(message[16]).getTime();if(!authUser||!sb||!id||attachmentExpired(message)||pendingAttachmentLinks.has(id)||(message[17]&&message[18]>Date.now()+15000))return;
  const seconds=Math.min(300,Math.floor((expiresAt-Date.now())/1000));if(seconds<1)return;pendingAttachmentLinks.add(id);
- sb.storage.from('chat-attachments').createSignedUrl(message[12],seconds).then(({data,error})=>{
-  if(error||!data?.signedUrl){const holder=[...document.querySelectorAll('[data-attachment-for]')].find(el=>el.dataset.attachmentFor===id);if(holder)holder.innerHTML='<span class="attachment-loading">Could not open this attachment.</span>';return}message[17]=data.signedUrl;message[18]=Date.now()+seconds*1000;
+ const linkRequest=message[21]==='cloudinary'
+  ?sb.functions.invoke('expire-chat-attachments',{body:{action:'delivery',message_id:id}}).then(({data,error})=>({url:data?.url,error}))
+  :sb.storage.from('chat-attachments').createSignedUrl(message[12],seconds).then(({data,error})=>({url:data?.signedUrl,error}));
+ linkRequest.then(({url,error})=>{
+  if(error||!url){const holder=[...document.querySelectorAll('[data-attachment-for]')].find(el=>el.dataset.attachmentFor===id);if(holder)holder.innerHTML='<span class="attachment-loading">Could not open this attachment.</span>';console.warn('Could not prepare attachment link',error);return}message[17]=url;message[18]=Date.now()+seconds*1000;
   const holder=[...document.querySelectorAll('[data-attachment-for]')].find(el=>el.dataset.attachmentFor===id);if(holder&&state.active===messageChatId(message))holder.innerHTML=attachmentMediaMarkup(message);
  }).catch(error=>console.warn('Could not prepare attachment link',error)).finally(()=>pendingAttachmentLinks.delete(id));
 }
