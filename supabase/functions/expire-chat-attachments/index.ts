@@ -71,6 +71,42 @@ Deno.serve(async (request) => {
       return json({ cloud_name: cloudName, api_key: apiKey, public_id: publicId, timestamp, type: 'authenticated', signature })
     }
 
+    if (action === 'sign_avatar_upload') {
+      const publicId = `${user.id}/avatar/${crypto.randomUUID()}`
+      const timestamp = Math.floor(Date.now() / 1000)
+      const params = { public_id: publicId, timestamp, type: 'upload' }
+      const signature = cloudinary.utils.api_sign_request(params, apiSecret)
+      return json({ cloud_name: cloudName, api_key: apiKey, public_id: publicId, timestamp, type: 'upload', signature })
+    }
+
+    if (action === 'save_avatar') {
+      const publicId = String(body.public_id || '')
+      if (!publicId.startsWith(`${user.id}/avatar/`) || publicId.length > 200) return json({ error: 'Invalid profile photo asset' }, 403)
+      const resource = await cloudinary.api.resource(publicId, { resource_type: 'image', type: 'upload' })
+      if (!resource.secure_url || Math.max(resource.width || 0, resource.height || 0) > 512 || (resource.bytes || Infinity) > 1_500_000) {
+        return json({ error: 'Profile photos must be compressed to 512 px and under 1.5 MB' }, 400)
+      }
+      const { data: profile, error: profileError } = await admin.from('profiles').select('avatar_public_id').eq('id', user.id).maybeSingle()
+      if (profileError) throw profileError
+      if (!profile) return json({ error: 'Profile not found' }, 404)
+      const { error: updateError } = await admin.from('profiles').update({ avatar_public_id: publicId, avatar_url: resource.secure_url }).eq('id', user.id)
+      if (updateError) throw updateError
+      const oldPublicId = profile.avatar_public_id
+      if (oldPublicId && oldPublicId !== publicId && oldPublicId.startsWith(`${user.id}/avatar/`)) {
+        try { await cloudinary.uploader.destroy(oldPublicId, { resource_type: 'image', type: 'upload', invalidate: true }) }
+        catch (error) { console.error('Could not remove previous profile photo:', asMessage(error)) }
+      }
+      return json({ avatar_url: resource.secure_url, avatar_public_id: publicId })
+    }
+
+    if (action === 'delete_avatar_upload') {
+      const publicId = String(body.public_id || '')
+      if (!publicId.startsWith(`${user.id}/avatar/`) || publicId.length > 200) return json({ error: 'Invalid profile photo asset' }, 403)
+      const result = await cloudinary.uploader.destroy(publicId, { resource_type: 'image', type: 'upload', invalidate: true })
+      if (result.result !== 'ok' && result.result !== 'not found') throw new Error('Cloudinary did not confirm profile photo cleanup')
+      return json({ deleted: true })
+    }
+
     if (action === 'delivery') {
       const messageId = String(body.message_id || '')
       const { data: message, error } = await admin.from('messages')
