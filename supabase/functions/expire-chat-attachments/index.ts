@@ -55,10 +55,12 @@ Deno.serve(async (request) => {
     if (action === 'sign_upload') {
       const recipient = String(body.receiver_id || '')
       if (!/^[0-9a-f-]{36}$/i.test(recipient) || recipient === user.id) return json({ error: 'Invalid chat recipient' }, 400)
-      const [{ data: recipientProfile }, { data: blocks }] = await Promise.all([
+      const [{ data: recipientProfile, error: profileError }, { data: blocks, error: blocksError }] = await Promise.all([
         admin.from('profiles').select('id').eq('id', recipient).maybeSingle(),
         admin.from('user_blocks').select('user_id').or(`and(user_id.eq.${user.id},blocked_user_id.eq.${recipient}),and(user_id.eq.${recipient},blocked_user_id.eq.${user.id})`),
       ])
+      if (profileError) throw profileError
+      if (blocksError) throw blocksError
       if (!recipientProfile) return json({ error: 'Chat recipient was not found' }, 404)
       if (blocks?.length) return json({ error: 'Attachments are unavailable because this chat is blocked' }, 403)
 
