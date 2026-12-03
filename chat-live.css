@@ -199,4 +199,4 @@
 
 /* Keep the conversation partner avatar legible in the compact mobile header. */
 .chat-header .person>.avatar.chat-peer-avatar{box-sizing:border-box;flex:0 0 48px;width:48px;height:48px;min-width:48px;min-height:48px;display:grid!important;place-items:center!important;padding:0!important;margin:0;border-radius:50%;overflow:visible;font-family:var(--sans,'DM Sans',Arial,sans-serif);font-size:16px;font-weight:700;line-height:1;letter-spacing:0;text-align:center!important;text-indent:0;white-space:nowrap;direction:ltr}
-.chat-header .person>.chat-peer-avatar.is-online::after{right:0;bottom:0;width:11px;height:11px;border:2px solid #fff;box-shadow:0 0 0 1px #dce8dc}
+.chat-header .person>.chat-peer-avatar.is-online::after{top:-3px;right:-3px;bottom:auto;width:12px;height:12px;border:2px solid #fff;box-shadow:0 1px 4px #1d3c2c55}
