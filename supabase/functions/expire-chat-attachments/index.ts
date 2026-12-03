@@ -55,14 +55,12 @@ Deno.serve(async (request) => {
     if (action === 'sign_upload') {
       const recipient = String(body.receiver_id || '')
       if (!/^[0-9a-f-]{36}$/i.test(recipient) || recipient === user.id) return json({ error: 'Invalid chat recipient' }, 400)
-      const a = user.id < recipient ? user.id : recipient
-      const b = user.id < recipient ? recipient : user.id
-      const [{ data: friend }, { data: match }, { data: blocks }] = await Promise.all([
-        admin.from('friendships').select('status').eq('user_a', a).eq('user_b', b).eq('status', 'accepted').maybeSingle(),
-        admin.from('vibe_matches').select('user_a').eq('user_a', a).eq('user_b', b).maybeSingle(),
-        admin.from('user_blocks').select('user_id').or(`and(user_id.eq.${a},blocked_user_id.eq.${b}),and(user_id.eq.${b},blocked_user_id.eq.${a})`),
+      const [{ data: recipientProfile }, { data: blocks }] = await Promise.all([
+        admin.from('profiles').select('id').eq('id', recipient).maybeSingle(),
+        admin.from('user_blocks').select('user_id').or(`and(user_id.eq.${user.id},blocked_user_id.eq.${recipient}),and(user_id.eq.${recipient},blocked_user_id.eq.${user.id})`),
       ])
-      if ((!friend && !match) || blocks?.length) return json({ error: 'Attachments are only available in an active friend or Vibe chat' }, 403)
+      if (!recipientProfile) return json({ error: 'Chat recipient was not found' }, 404)
+      if (blocks?.length) return json({ error: 'Attachments are unavailable because this chat is blocked' }, 403)
 
       const publicId = `${user.id}/${crypto.randomUUID()}`
       const timestamp = Math.floor(Date.now() / 1000)
