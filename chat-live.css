@@ -201,3 +201,16 @@
 /* Keep the conversation partner avatar legible in the compact mobile header. */
 .chat-header .person>.avatar.chat-peer-avatar{box-sizing:border-box;flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;display:grid!important;place-items:center!important;padding:0!important;margin:0;border:0;border-radius:50%;overflow:visible;font-family:var(--sans,'DM Sans',Arial,sans-serif);font-size:16px;font-weight:700;line-height:1;letter-spacing:0;text-align:center!important;text-indent:0;white-space:nowrap;direction:ltr}
 .chat-header .person>.avatar.chat-peer-avatar.is-online::after{top:auto;right:-1px;bottom:-1px;width:11px;height:11px;border:2px solid #fff;box-shadow:0 0 0 1px #dce8dc}
+
+/* Keep the active call outside transient dialogs so game rooms and navigation cannot replace it. */
+#persistent-call-root{position:fixed;inset:0;z-index:10000;pointer-events:auto}
+#persistent-call-root.is-call-minimized{opacity:0!important;pointer-events:none!important;visibility:visible!important}
+.persistent-call-backdrop{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;overflow:hidden;padding:0;background:radial-gradient(ellipse at center,#23352bc9,#111b16d9);backdrop-filter:blur(10px)}
+#persistent-call-audio{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-10px;bottom:-10px}
+#persistent-call-root .video-call-card{width:100%;height:100%;min-height:0;max-height:none}
+.call-mini-bar{z-index:10002}
+@media(max-width:560px){.persistent-call-backdrop{padding:0}}
+
+.call-audio-resume{position:relative;z-index:2;margin:4px 0 0;padding:7px 11px;border:1px solid #cbdacb;border-radius:999px;background:#edf5ed;color:#315f45;font:600 11px var(--sans,Arial,sans-serif);cursor:pointer}
+.call-audio-resume[hidden]{display:none!important}
+
