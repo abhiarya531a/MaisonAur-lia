@@ -1,2 +1,5 @@
 [functions.expire-chat-attachments]
 verify_jwt = false
+
+[functions.admin-control]
+verify_jwt = false

@@ -13,6 +13,15 @@ create table if not exists public.profiles (
 );
 alter table public.profiles add column if not exists birthday date;
 alter table public.profiles add column if not exists show_online boolean not null default true;
+alter table public.profiles add column if not exists status_expires_at timestamptz;
+alter table public.profiles add column if not exists avatar_url text;
+alter table public.profiles add column if not exists avatar_public_id text;
+update public.profiles set status_expires_at=now()+interval '24 hours' where status<>'' and status_expires_at is null;
+alter table public.profiles drop constraint if exists profiles_avatar_cloudinary_check;
+alter table public.profiles add constraint profiles_avatar_cloudinary_check check (
+ (avatar_url is null and avatar_public_id is null) or
+ (avatar_url like 'https://res.cloudinary.com/%/image/upload/%' and split_part(avatar_public_id,'/',1)=id::text and split_part(avatar_public_id,'/',2)='avatar')
+);
 create or replace function public.username_available(wanted text)
 returns boolean language sql stable security definer set search_path=public as $$
   select wanted ~ '^[a-z0-9_]{3,24}$' and not exists(select 1 from profiles where username=lower(wanted));
@@ -31,6 +40,18 @@ begin
     new.username_changed_at=now();
   elsif tg_op='INSERT' and new.username_changed_at is null then
     new.username_changed_at=now();
+  end if;
+  if tg_op='INSERT' then
+    if coalesce(trim(new.status),'')='' then new.status_expires_at=null;
+    else new.status_expires_at=now()+interval '24 hours';
+    end if;
+  elsif new.status is distinct from old.status or
+        ((old.status_expires_at is null or old.status_expires_at<=now()) and new.status_expires_at>now()) then
+    if coalesce(trim(new.status),'')='' then new.status_expires_at=null;
+    else new.status_expires_at=now()+interval '24 hours';
+    end if;
+  else
+    new.status_expires_at=old.status_expires_at;
   end if;
   return new;
 end; $$;
@@ -79,7 +100,7 @@ create table if not exists public.messages (
 create or replace function public.guard_message_update()
 returns trigger language plpgsql set search_path=public as $$
 begin
- if new.id is distinct from old.id or new.sender_id is distinct from old.sender_id or new.receiver_id is distinct from old.receiver_id or new.created_at is distinct from old.created_at or new.attachment_path is distinct from old.attachment_path or new.attachment_name is distinct from old.attachment_name or new.attachment_type is distinct from old.attachment_type or new.attachment_size is distinct from old.attachment_size or new.attachment_provider is distinct from old.attachment_provider or new.attachment_resource_type is distinct from old.attachment_resource_type or new.expires_at is distinct from old.expires_at then
+ if new.id is distinct from old.id or new.sender_id is distinct from old.sender_id or new.receiver_id is distinct from old.receiver_id or new.created_at is distinct from old.created_at or new.attachment_path is distinct from old.attachment_path or new.attachment_name is distinct from old.attachment_name or new.attachment_type is distinct from old.attachment_type or new.attachment_size is distinct from old.attachment_size or new.attachment_provider is distinct from old.attachment_provider or new.attachment_resource_type is distinct from old.attachment_resource_type or new.attachment_compressed is distinct from old.attachment_compressed or new.expires_at is distinct from old.expires_at then
   raise exception 'Message identity cannot be changed';
  end if;
  if new.attachment_deleted_at is distinct from old.attachment_deleted_at and coalesce(auth.role(),'')<>'service_role' then raise exception 'Attachment cleanup is managed by the server'; end if;
@@ -114,16 +135,18 @@ alter table public.messages add column if not exists attachment_type text;
 alter table public.messages add column if not exists attachment_size bigint;
 alter table public.messages add column if not exists attachment_provider text not null default 'supabase';
 alter table public.messages add column if not exists attachment_resource_type text;
+alter table public.messages add column if not exists attachment_compressed boolean not null default false;
 alter table public.messages add column if not exists expires_at timestamptz;
 alter table public.messages add column if not exists attachment_deleted_at timestamptz;
 alter table public.messages drop constraint if exists messages_attachment_provider_check;
 alter table public.messages add constraint messages_attachment_provider_check check (
  attachment_provider in ('supabase','cloudinary') and
- (attachment_path is null or (attachment_provider='cloudinary' and attachment_resource_type='image') or (attachment_provider='supabase' and attachment_resource_type is null))
+ (attachment_path is null or (attachment_provider='cloudinary' and attachment_resource_type='image') or (attachment_provider='supabase' and attachment_resource_type is null)) and
+ (not attachment_compressed or (attachment_provider='cloudinary' and attachment_resource_type='image'))
 );
 alter table public.messages drop constraint if exists messages_attachment_metadata_check;
 alter table public.messages add constraint messages_attachment_metadata_check check (
- (attachment_path is null and attachment_name is null and attachment_type is null and attachment_size is null and expires_at is null)
+ (attachment_path is null and attachment_name is null and attachment_type is null and attachment_size is null and expires_at is null and not attachment_compressed)
  or
  (attachment_path is not null and attachment_name is not null and attachment_type is not null and attachment_size between 1 and 52428800 and expires_at is not null)
 );
@@ -135,7 +158,7 @@ begin
  if new.attachment_path is not null then
   if split_part(new.attachment_path,'/',1)<>new.sender_id::text then raise exception 'Attachment path must belong to the sender'; end if;
   if new.attachment_provider='cloudinary' and new.attachment_resource_type<>'image' then raise exception 'Cloudinary chat attachments must be images'; end if;
-  new.expires_at:=coalesce(new.created_at,now())+interval '24 hours';
+  new.expires_at:=coalesce(new.created_at,now())+case when new.attachment_provider='cloudinary' and new.attachment_resource_type='image' and new.attachment_compressed then interval '7 days' else interval '24 hours' end;
  elsif new.attachment_name is not null or new.attachment_type is not null or new.attachment_size is not null or new.expires_at is not null then
   raise exception 'Attachment metadata requires an attachment';
  end if;
@@ -1000,6 +1023,8 @@ grant select, insert, update, delete on public.friend_requests to authenticated;
 grant select, insert, update, delete on public.friendships to authenticated;
 grant select, insert, update, delete on public.messages to authenticated;
 grant select, update on public.messages to service_role;
+grant select, update on public.profiles to service_role;
+grant select on public.user_blocks to service_role;
 revoke insert, update, delete on public.vibe_requests from authenticated;
 grant select on public.vibe_requests to authenticated;
 grant select, insert, update, delete on public.vibe_matches to authenticated;

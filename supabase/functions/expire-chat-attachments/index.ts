@@ -53,6 +53,9 @@ Deno.serve(async (request) => {
     const { cloudName, apiKey, apiSecret } = configureCloudinary()
 
     if (action === 'sign_upload') {
+      const { data: featureRow, error: featureError } = await admin.from('admin_settings').select('value').eq('setting_key', 'features').maybeSingle()
+      if (featureError) throw featureError
+      if (featureRow?.value?.attachments_enabled === false) return json({ error: 'Image and file sharing is temporarily disabled' }, 403)
       const recipient = String(body.receiver_id || '')
       if (!/^[0-9a-f-]{36}$/i.test(recipient) || recipient === user.id) return json({ error: 'Invalid chat recipient' }, 400)
       const [{ data: recipientProfile, error: profileError }, { data: blocks, error: blocksError }] = await Promise.all([
