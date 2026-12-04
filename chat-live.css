@@ -119,6 +119,8 @@
 .video-call-placeholder span{width:72px;height:72px;display:grid;place-items:center;border:3px solid #ffffff80;border-radius:50%;background:linear-gradient(145deg,#efa07a,#c86e62);font-size:24px;font-weight:700}
 .video-call-placeholder b{font-size:13px}
 .video-local-preview{position:absolute;right:14px;bottom:14px;z-index:2;width:clamp(78px,20%,150px);aspect-ratio:3/4;object-fit:cover;border:2px solid #fff;border-radius:13px;background:#26372c;box-shadow:0 5px 18px #0005;transform:scaleX(-1)}
+.video-local-preview{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.video-local-preview.is-dragging{cursor:grabbing;transition:none}
 .video-call-card h2{position:absolute;z-index:3;left:28px;bottom:calc(166px + env(safe-area-inset-bottom));margin:0;color:#fff;font:600 24px var(--display,Georgia,serif);text-shadow:0 2px 12px #0009}
 .video-call-card .voice-call-status,.video-call-card .voice-call-timer{position:absolute;z-index:3;left:28px;bottom:calc(137px + env(safe-area-inset-bottom));height:auto;margin:0;color:#ffffffc9;text-shadow:0 1px 8px #0008}
 .video-call-card .voice-call-timer{left:auto;right:28px;bottom:calc(137px + env(safe-area-inset-bottom));color:#fff}
@@ -210,6 +212,12 @@
 #persistent-call-root .video-call-card{width:100%;height:100%;min-height:0;max-height:none}
 .call-mini-bar{z-index:10002}
 @media(max-width:560px){.persistent-call-backdrop{padding:0}}
+
+/* Keep the video-call HUD out of the way while idle; any user activity reveals it. */
+.video-call-card .voice-call-topline,.video-call-card .video-switch-top,.video-call-card h2,.video-call-card .voice-call-status,.video-call-card .voice-call-timer,.video-call-card .voice-call-controls{transition:opacity .22s ease,visibility .22s ease,transform .22s ease}
+.video-call-card.is-connected.call-hud-hidden .voice-call-topline,.video-call-card.is-connected.call-hud-hidden .video-switch-top,.video-call-card.is-connected.call-hud-hidden h2,.video-call-card.is-connected.call-hud-hidden .voice-call-status,.video-call-card.is-connected.call-hud-hidden .voice-call-timer,.video-call-card.is-connected.call-hud-hidden .voice-call-controls{opacity:0;visibility:hidden;pointer-events:none}
+.video-call-card.is-connected.call-hud-hidden .voice-call-controls{transform:translate(-50%,10px)}
+@media(prefers-reduced-motion:reduce){.video-call-card .voice-call-topline,.video-call-card .video-switch-top,.video-call-card h2,.video-call-card .voice-call-status,.video-call-card .voice-call-timer,.video-call-card .voice-call-controls{transition:none}}
 
 .call-audio-resume{position:relative;z-index:2;margin:4px 0 0;padding:7px 11px;border:1px solid #cbdacb;border-radius:999px;background:#edf5ed;color:#315f45;font:600 11px var(--sans,Arial,sans-serif);cursor:pointer}
 .call-audio-resume[hidden]{display:none!important}
