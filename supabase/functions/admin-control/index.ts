@@ -8,6 +8,7 @@ const cors = {
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: cors })
 
 Deno.serve(async (request) => {
+  try {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: cors })
   if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
 
@@ -54,8 +55,13 @@ Deno.serve(async (request) => {
         ban_duration: action === 'ban' ? '876000h' : 'none',
       })
       if (authUpdateError) {
-        if (action === 'ban') await service.from('admin_user_bans').delete().eq('user_id', targetId)
-        return json({ error: `Could not update sign-in access: ${authUpdateError.message}` }, 502)
+        // The database restriction remains authoritative even if Auth's optional
+        // sign-in ban API is unavailable. Never roll back a ban that already landed.
+        if (action === 'ban') {
+          await service.from('admin_action_logs').insert({ actor_id: actorId, action: 'user.banned', details: { user_id: targetId, reason, auth_warning: authUpdateError.message } })
+          return json({ ok: true, action, user_id: targetId, warning: `Vibesync access is blocked, but Supabase Auth could not block sign-in: ${authUpdateError.message}` })
+        }
+        return json({ error: `The database restriction remains active because Supabase Auth could not restore sign-in: ${authUpdateError.message}` }, 502)
       }
       if (action === 'unban') {
         const { error } = await service.from('admin_user_bans').delete().eq('user_id', targetId)
@@ -77,5 +83,10 @@ Deno.serve(async (request) => {
     return json({ ok: true, action, user_id: targetId })
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : 'Account action failed' }, 500)
+  }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unexpected admin function failure'
+    console.error('admin-control failed:', error)
+    return json({ error: message }, 500)
   }
 })
