@@ -13,8 +13,7 @@ Deno.serve(async (request) => {
 
   const url = Deno.env.get('SUPABASE_URL')
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
-  const publicKey = Deno.env.get('SUPABASE_ANON_KEY')
-  if (!url || !serviceKey || !publicKey) return json({ error: 'Admin function is not configured' }, 500)
+  if (!url || !serviceKey) return json({ error: 'Admin function is not configured' }, 500)
 
   const bearer = request.headers.get('Authorization')?.replace(/^Bearer\s+/i, '')
   if (!bearer) return json({ error: 'Sign in as an admin first' }, 401)
@@ -23,10 +22,10 @@ Deno.serve(async (request) => {
   if (authError || !auth.user) return json({ error: 'Session is invalid or expired' }, 401)
   const actorId = auth.user.id
 
-  // Verify allowlist membership with the caller's JWT, never from request data.
-  const caller = createClient(url, publicKey, { auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${bearer}` } } })
-  const { data: allowed, error: accessError } = await caller.rpc('is_vibesync_admin')
-  if (accessError || allowed !== true) return json({ error: 'Admin access required' }, 403)
+  // Check the allowlist using the verified identity and the server-only client.
+  const { data: actorAdmin, error: accessError } = await service.from('vibesync_admins').select('user_id').eq('user_id', actorId).maybeSingle()
+  if (accessError) return json({ error: `Could not verify admin access: ${accessError.message}` }, 500)
+  if (!actorAdmin) return json({ error: 'Admin access required' }, 403)
 
   let body: { action?: string; user_id?: string; reason?: string }
   try { body = await request.json() } catch { return json({ error: 'Invalid request body' }, 400) }
@@ -46,19 +45,24 @@ Deno.serve(async (request) => {
 
   try {
     if (action === 'ban' || action === 'unban') {
-      const { error } = await caller.rpc('admin_set_user_ban', {
-        p_user_id: targetId,
-        p_banned: action === 'ban',
-        p_reason: String(body.reason || '').trim().slice(0, 500),
-      })
-      if (error) return json({ error: error.message }, 400)
+      const reason = String(body.reason || '').trim().slice(0, 500)
+      if (action === 'ban') {
+        const { error } = await service.from('admin_user_bans').upsert({ user_id: targetId, reason, updated_by: actorId, updated_at: new Date().toISOString() })
+        if (error) return json({ error: `Could not save the account restriction: ${error.message}` }, 500)
+      }
       const { error: authUpdateError } = await service.auth.admin.updateUserById(targetId, {
         ban_duration: action === 'ban' ? '876000h' : 'none',
       })
       if (authUpdateError) {
-        if (action === 'ban') await caller.rpc('admin_set_user_ban', { p_user_id: targetId, p_banned: false, p_reason: '' })
-        return json({ error: `Could not update sign-in access: ${authUpdateError.message}` }, 500)
+        if (action === 'ban') await service.from('admin_user_bans').delete().eq('user_id', targetId)
+        return json({ error: `Could not update sign-in access: ${authUpdateError.message}` }, 502)
       }
+      if (action === 'unban') {
+        const { error } = await service.from('admin_user_bans').delete().eq('user_id', targetId)
+        if (error) return json({ error: `Sign-in was restored, but the database restriction could not be removed: ${error.message}` }, 500)
+      }
+      const { error: logError } = await service.from('admin_action_logs').insert({ actor_id: actorId, action: action === 'ban' ? 'user.banned' : 'user.unbanned', details: { user_id: targetId, reason } })
+      if (logError) return json({ ok: true, action, user_id: targetId, warning: `Action applied, but audit logging failed: ${logError.message}` })
       return json({ ok: true, action, user_id: targetId })
     }
 
