@@ -436,7 +436,8 @@ document.addEventListener('click',event=>{const roll=event.target.closest('[data
 
 // UNO uses the existing invited-room and Realtime flow, with every rule-changing
 // action sent to PostgreSQL RPCs so clients cannot choose their own deck or turn.
-let unoSnapshotPending=null,unoSelectedCard=null;
+let unoSnapshotPending=new Map(),unoPrivateSnapshots=new Map(),unoSelectedCard=null,unoRenderedKey="";
+function cacheUnoSnapshot(data){if(!data?.id||data.state?.hand===undefined)return data;const version=data.updated_at||'';unoPrivateSnapshots.set(data.id,{version,row:data});return {...data,_unoSnapshotAt:version}}
 function unoCanPlay(card,s){const top=s.discard?.at(-1);return !!card&&!s.pending_draw&&(card.type==='wild'||card.color===s.active_color||String(card.value)===String(top?.value))}
 function unoRoomMarkup(row){
  const s=row.state||{},me=authUser.id,players=gamePlayers(row),hand=s.hand||[],waiting=row.status==='waiting',finished=row.status==='finished',turn=s.turn_uid===me,top=s.discard?.at(-1),invited=(s.invited_players||[]).includes(me),joined=players.includes(me),host=row.player_a===me,needsJoin=waiting&&invited,canStart=waiting&&host&&players.length>=2;
@@ -452,28 +453,49 @@ function unoRoomMarkup(row){
  return `<div class="uno-room"><div class="uno-room-status"><span class="uno-live-dot"></span><div><b>${status}</b><small>${esc(s.last_event||'Classic rules · first to empty their hand wins')}</small></div></div><section class="uno-table"><div class="uno-opponents">${tiles}</div><div class="uno-piles"><button type="button" class="uno-card-back" data-uno-action="draw" aria-label="Draw from pile" ${!turn||waiting||finished||s.drawn_card_id?'disabled':''}>DRAW</button><div class="uno-discard-pile">${topCard}<span class="uno-active-color ${esc(s.active_color||'')}" aria-label="Active colour"></span></div><div class="uno-direction" aria-label="Play direction">${s.direction===-1?'↶':'↻'}</div></div><div class="uno-controls">${actions}</div></section><section class="uno-hand-section"><header><b>Your hand</b><span>${hand.length} cards</span></header><div class="uno-hand">${handCards||'<p>Your cards appear here after the host starts.</p>'}</div></section>${waiting&&joined?inviteSlotMarkup(row):''}<button type="button" class="secondary live-room-leave" data-live-game-leave>Leave room</button></div>`;
 }
 function renderUnoLiveGame(){
- const row=liveGameRow;if(!row)return;
- if(row.state?.hand===undefined&&row._unoSnapshotAt!==row.updated_at){
-  if(unoSnapshotPending!==row.id){const id=row.id;unoSnapshotPending=id;sb.rpc('uno_snapshot',{p_room_id:id}).then(({data,error})=>{if(liveGameRow?.id!==id)return;unoSnapshotPending=null;if(error){console.error('UNO room sync failed',error);toast(error.message);return}liveGameRow={...data,_unoSnapshotAt:data.updated_at};renderUnoLiveGame()})}
-  const modalHost=document.querySelector('.modal-backdrop .modal'),markup=`<button class="modal-close" data-close>×</button><div class="eyebrow">LIVE CARD TABLE</div><h2>UNO</h2><div class="live-game-body"><p>Syncing private hand…</p></div>`;if(modalHost)modalHost.innerHTML=markup;else modal(markup);return;
+ let row=liveGameRow;if(!row||row.game_type!=='uno')return;
+ if(row.state?.room_leave){
+  scheduleLiveRoomRemoval(row);
+  if(row.state.room_leave.user_id===authUser.id){document.querySelector('.modal-backdrop')?.remove();return}
+  const leaver=person(row.state.room_leave.user_id),closeAt=Date.parse(row.state.room_leave.close_at),seconds=Math.max(0,Math.ceil((closeAt-Date.now())/1000));
+  replaceLiveGameMarkup('<button class="modal-close" data-close aria-label="Close notice">&times;</button><div class="eyebrow">ROOM CLOSING</div><div class="room-left-card"><div class="room-left-icon">?</div><h2>'+esc(leaver.display_name)+' left the room</h2><p>This UNO room will be removed in <b><span data-room-close-countdown>'+seconds+'</span> seconds</b>.</p><div class="room-left-progress"><i></i></div><small>You can start a new game together later.</small></div>');const backdrop=document.querySelector('.modal-backdrop');if(backdrop)backdrop.onclick=event=>{if(event.target===backdrop)event.preventDefault()};return;
  }
- const markup=`<button class="modal-close" data-close>×</button><div class="eyebrow">LIVE CARD TABLE · ${gamePlayers(row).length}/8 PLAYERS</div><h2>UNO</h2>${unoRoomMarkup(row)}`,modalHost=document.querySelector('.modal-backdrop .modal');
+ clearLiveRoomLeaveTimer();
+ if(row.state?.hand===undefined){const cached=unoPrivateSnapshots.get(row.id);if(cached&&cached.version===(row.updated_at||'')){row={...row,state:{...row.state,hand:cached.row.state.hand},_unoSnapshotAt:cached.version};liveGameRow=row}}
+ if(row.state?.hand===undefined||row._unoSnapshotAt!==row.updated_at){
+  const id=row.id,version=row.updated_at||'';
+  if(unoSnapshotPending.get(id)!==version){unoSnapshotPending.set(id,version);sb.rpc('uno_snapshot',{p_room_id:id}).then(({data,error})=>{
+   if(unoSnapshotPending.get(id)===version)unoSnapshotPending.delete(id);
+   if(liveGameRow?.id!==id)return;
+   if(error){console.error('UNO room sync failed',error);toast(error.message);const pendingModal=document.querySelector('.modal-backdrop .uno-room');pendingModal?.removeAttribute('inert');pendingModal?.removeAttribute('aria-busy');return}
+   if((liveGameRow.updated_at||'')!==version){renderUnoLiveGame();return}
+   liveGameRow=cacheUnoSnapshot(data);unoRenderedKey='';renderUnoLiveGame();
+  }).catch(error=>{if(unoSnapshotPending.get(id)===version)unoSnapshotPending.delete(id);console.error('UNO room sync failed',error);const pendingModal=document.querySelector('.modal-backdrop .uno-room');pendingModal?.removeAttribute('inert');pendingModal?.removeAttribute('aria-busy')})}
+  const modalHost=document.querySelector('.modal-backdrop .modal'),existing=modalHost?.querySelector('.uno-room');
+  if(existing){existing.setAttribute('inert','');existing.setAttribute('aria-busy','true')}
+  else if(modalHost?.querySelector('.uno-sync-placeholder'))return;
+  else {const markup='<button class="modal-close" data-close>&times;</button><div class="eyebrow">LIVE CARD TABLE</div><h2>UNO</h2><div class="live-game-body uno-sync-placeholder"><p>Syncing your private hand?</p></div>';if(modalHost)modalHost.innerHTML=markup;else modal(markup)}
+  return;
+ }
+ const key=row.id+'|'+row.updated_at+'|'+(unoSelectedCard||''),markup='<button class="modal-close" data-live-game-leave aria-label="Leave UNO room">&times;</button><div class="eyebrow">LIVE CARD TABLE · '+gamePlayers(row).length+'/8 PLAYERS</div><h2>UNO</h2>'+unoRoomMarkup(row),modalHost=document.querySelector('.modal-backdrop .modal');
+ if(modalHost?.querySelector('.uno-room')&&unoRenderedKey===key)return;
  if(modalHost){const focused=document.activeElement?.matches('[data-live-invite-user]'),value=focused?document.activeElement.value:null;modalHost.innerHTML=markup;if(focused){const select=modalHost.querySelector('[data-live-invite-user]');if(select){select.value=value;select.focus()}}}else modal(markup);
+ unoRenderedKey=key;
 }
 const renderLiveGameBeforeUno=renderLiveGame;
 renderLiveGame=function(){if(liveGameRow?.game_type==='uno'){renderUnoLiveGame();return}return renderLiveGameBeforeUno()};
 const joinLiveGameBeforeUno=joinLiveGame;
-joinLiveGame=async function(){if(liveGameRow?.game_type!=='uno')return joinLiveGameBeforeUno();const {data,error}=await sb.rpc('uno_join_room',{p_room_id:liveGameRow.id});if(error){toast(error.message);return}liveGameRow={...data,_unoSnapshotAt:data.updated_at};renderLiveGame()};
+joinLiveGame=async function(){if(liveGameRow?.game_type!=='uno')return joinLiveGameBeforeUno();const {data,error}=await sb.rpc('uno_join_room',{p_room_id:liveGameRow.id});if(error){toast(error.message);return}liveGameRow=cacheUnoSnapshot(data);renderLiveGame()};
 const inviteLiveGameBeforeUno=inviteLiveGamePlayer;
 inviteLiveGamePlayer=async function(){if(liveGameRow?.game_type!=='uno')return inviteLiveGameBeforeUno();const target=$('[data-live-invite-user]')?.value;if(!target)return;const {data,error}=await sb.rpc('uno_invite_player',{p_room_id:liveGameRow.id,p_target:target});if(error){toast(error.message);return}toast('UNO invitation sent');await fetchLiveGame(liveGameRow.id,true)};
 const fetchLiveGameBeforeUno=fetchLiveGame;
 fetchLiveGame=async function(id,show=true){await fetchLiveGameBeforeUno(id,show);if(liveGameRow?.id===id&&liveGameRow.game_type==='uno'&&liveGameRow.state?.hand===undefined)renderUnoLiveGame()};
-async function unoRefreshSnapshot(){const id=liveGameRow?.id;if(!id)return;const {data,error}=await sb.rpc('uno_snapshot',{p_room_id:id});if(error){toast(error.message);return}if(liveGameRow?.id===id){liveGameRow={...data,_unoSnapshotAt:data.updated_at};renderUnoLiveGame()}}
-async function unoPerform(action,cardId=null,color=null){const row=liveGameRow;if(!row||row.game_type!=='uno')return;const {data,error}=await sb.rpc('uno_action',{p_room_id:row.id,p_action:action,p_card_id:cardId,p_color:color});if(error){toast(error.message);return}unoSelectedCard=null;liveGameRow={...data,_unoSnapshotAt:data.updated_at};renderUnoLiveGame()}
+async function unoRefreshSnapshot(){const id=liveGameRow?.id;if(!id)return;const {data,error}=await sb.rpc('uno_snapshot',{p_room_id:id});if(error){toast(error.message);return}if(liveGameRow?.id===id){liveGameRow=cacheUnoSnapshot(data);renderUnoLiveGame()}}
+async function unoPerform(action,cardId=null,color=null){const row=liveGameRow;if(!row||row.game_type!=='uno')return;const {data,error}=await sb.rpc('uno_action',{p_room_id:row.id,p_action:action,p_card_id:cardId,p_color:color});if(error){toast(error.message);return}unoSelectedCard=null;liveGameRow=cacheUnoSnapshot(data);renderUnoLiveGame()}
 document.addEventListener('click',event=>{
- const start=event.target.closest('[data-uno-start]');if(start){event.preventDefault();event.stopImmediatePropagation();const row=liveGameRow;if(!row)return;sb.rpc('uno_start_game',{p_room_id:row.id}).then(({data,error})=>{if(error){toast(error.message);return}liveGameRow={...data,_unoSnapshotAt:data.updated_at};renderUnoLiveGame()});return}
+ const start=event.target.closest('[data-uno-start]');if(start){event.preventDefault();event.stopImmediatePropagation();const row=liveGameRow;if(!row)return;sb.rpc('uno_start_game',{p_room_id:row.id}).then(({data,error})=>{if(error){toast(error.message);return}liveGameRow=cacheUnoSnapshot(data);renderUnoLiveGame()});return}
  if(event.target.closest('[data-uno-join]')){event.preventDefault();event.stopImmediatePropagation();joinLiveGame();return}
- if(event.target.closest('[data-uno-rematch]')){event.preventDefault();event.stopImmediatePropagation();sb.rpc('uno_rematch',{p_room_id:liveGameRow.id}).then(({data,error})=>{if(error){toast(error.message);return}liveGameRow={...data,_unoSnapshotAt:data.updated_at};renderUnoLiveGame()});return}
+ if(event.target.closest('[data-uno-rematch]')){event.preventDefault();event.stopImmediatePropagation();sb.rpc('uno_rematch',{p_room_id:liveGameRow.id}).then(({data,error})=>{if(error){toast(error.message);return}liveGameRow=cacheUnoSnapshot(data);renderUnoLiveGame()});return}
  const color=event.target.closest('[data-uno-color]');if(color){event.preventDefault();event.stopImmediatePropagation();unoPerform('play',unoSelectedCard,color.dataset.unoColor);return}
  if(event.target.closest('[data-uno-cancel]')){event.preventDefault();event.stopImmediatePropagation();unoSelectedCard=null;renderUnoLiveGame();return}
  const card=event.target.closest('[data-uno-card]');if(card){event.preventDefault();event.stopImmediatePropagation();const mine=(liveGameRow?.state?.hand||[]).find(c=>c.id===card.dataset.unoCard);if(!mine)return;if(mine.type==='wild'){unoSelectedCard=mine.id;renderUnoLiveGame()}else unoPerform('play',mine.id);return}
