@@ -471,6 +471,15 @@ create table if not exists public.voice_calls (
   ended_at timestamptz,
   check(caller_id<>callee_id)
 );
+-- Browser push tokens are private to their signed-in account. The push Edge
+-- Function reads them with service_role; clients can only manage their own.
+create table if not exists public.push_devices (
+  token text primary key,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists push_devices_user_id on public.push_devices(user_id);
 alter table public.voice_calls add column if not exists call_type text not null default 'voice';
 alter table public.voice_calls drop constraint if exists voice_calls_call_type_check;
 alter table public.voice_calls add constraint voice_calls_call_type_check check(call_type in ('voice','video'));
@@ -929,6 +938,7 @@ alter table messages enable row level security;
 alter table vibe_requests enable row level security;
 alter table vibe_matches enable row level security;
 alter table voice_calls enable row level security;
+alter table public.push_devices enable row level security;
 alter table voice_call_signals enable row level security;
 alter table game_sessions enable row level security;
 alter table game_participants enable row level security;
@@ -958,6 +968,9 @@ drop policy if exists req_update on friend_requests; create policy req_update on
 drop policy if exists friends_read on friendships; create policy friends_read on friendships for select to authenticated using(user_a=auth.uid() or user_b=auth.uid());
 drop policy if exists friends_remove on friendships; create policy friends_remove on friendships for delete to authenticated using(user_a=auth.uid() or user_b=auth.uid());
 drop policy if exists messages_read on messages; create policy messages_read on messages for select to authenticated using(sender_id=auth.uid() or receiver_id=auth.uid());
+drop policy if exists push_devices_own on public.push_devices;
+create policy push_devices_own on public.push_devices for all to authenticated
+  using(user_id=auth.uid()) with check(user_id=auth.uid());
 drop policy if exists messages_insert on messages; create policy messages_insert on messages for insert to authenticated with check(sender_id=auth.uid());
 drop policy if exists chat_attachments_upload_own on storage.objects;
 create policy chat_attachments_upload_own on storage.objects for insert to authenticated with check(bucket_id='chat-attachments' and (storage.foldername(name))[1]=auth.uid()::text);
@@ -1023,6 +1036,8 @@ grant select, insert, update, delete on public.friend_requests to authenticated;
 grant select, insert, update, delete on public.friendships to authenticated;
 grant select, insert, update, delete on public.messages to authenticated;
 grant select, update on public.messages to service_role;
+grant select, insert, update, delete on public.push_devices to authenticated;
+grant select, delete on public.push_devices to service_role;
 grant select, update on public.profiles to service_role;
 grant select on public.user_blocks to service_role;
 revoke insert, update, delete on public.vibe_requests from authenticated;

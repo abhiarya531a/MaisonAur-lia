@@ -24,11 +24,11 @@ Deno.serve(async (request) => {
   const actorId = auth.user.id
 
   // Check the allowlist using the verified identity and the server-only client.
-  const { data: actorAdmin, error: accessError } = await service.from('vibesync_admins').select('user_id').eq('user_id', actorId).maybeSingle()
+  const { data: actorAdmin, error: accessError } = await service.from('vibesync_admins').select('user_id,role').eq('user_id', actorId).maybeSingle()
   if (accessError) return json({ error: `Could not verify admin access: ${accessError.message}` }, 500)
   if (!actorAdmin) return json({ error: 'Admin access required' }, 403)
 
-  let body: { action?: string; user_id?: string; reason?: string }
+  let body: { action?: string; user_id?: string; reason?: string; duration_minutes?: number | null }
   try { body = await request.json() } catch { return json({ error: 'Invalid request body' }, 400) }
   const action = String(body.action || '')
   const targetId = String(body.user_id || '')
@@ -36,6 +36,10 @@ Deno.serve(async (request) => {
     return json({ error: 'Invalid account action' }, 400)
   }
   if (targetId === actorId) return json({ error: 'You cannot change or delete your own admin account' }, 400)
+  const role = actorAdmin.role || 'full_admin'
+  if (action === 'delete' && role !== 'full_admin') return json({ error: 'Only a full administrator can delete accounts' }, 403)
+  if (action === 'ban' && !['moderator', 'full_admin'].includes(role)) return json({ error: 'Your admin role cannot ban accounts' }, 403)
+  if (action === 'unban' && !['moderator', 'full_admin'].includes(role)) return json({ error: 'Your admin role cannot restore accounts' }, 403)
 
   const { data: targetAdmin, error: targetAdminError } = await service.from('vibesync_admins').select('user_id').eq('user_id', targetId).maybeSingle()
   if (targetAdminError) return json({ error: 'Could not verify target account role' }, 500)
@@ -47,29 +51,26 @@ Deno.serve(async (request) => {
   try {
     if (action === 'ban' || action === 'unban') {
       const reason = String(body.reason || '').trim().slice(0, 500)
+      const duration = body.duration_minutes == null || body.duration_minutes === 0 ? null : Number(body.duration_minutes)
+      if (action === 'ban' && duration !== null && (!Number.isInteger(duration) || duration < 1 || duration > 43200)) return json({ error: 'Choose a ban duration from 1 minute to 30 days' }, 400)
+      if (action === 'ban' && duration === null && role !== 'full_admin') return json({ error: 'Moderators can issue temporary bans only' }, 403)
       if (action === 'ban') {
-        const { error } = await service.from('admin_user_bans').upsert({ user_id: targetId, reason, updated_by: actorId, updated_at: new Date().toISOString() })
+        const expiresAt = duration === null ? null : new Date(Date.now() + duration * 60_000).toISOString()
+        const { error } = await service.from('admin_user_bans').upsert({ user_id: targetId, reason, updated_by: actorId, updated_at: new Date().toISOString(), expires_at: expiresAt })
         if (error) return json({ error: `Could not save the account restriction: ${error.message}` }, 500)
       }
-      const { error: authUpdateError } = await service.auth.admin.updateUserById(targetId, {
-        ban_duration: action === 'ban' ? '876000h' : 'none',
-      })
-      if (authUpdateError) {
-        // The database restriction remains authoritative even if Auth's optional
-        // sign-in ban API is unavailable. Never roll back a ban that already landed.
-        if (action === 'ban') {
-          await service.from('admin_action_logs').insert({ actor_id: actorId, action: 'user.banned', details: { user_id: targetId, reason, auth_warning: authUpdateError.message } })
-          return json({ ok: true, action, user_id: targetId, warning: `Vibesync access is blocked, but Supabase Auth could not block sign-in: ${authUpdateError.message}` })
-        }
-        return json({ error: `The database restriction remains active because Supabase Auth could not restore sign-in: ${authUpdateError.message}` }, 502)
-      }
+      let legacyAuthWarning = ''
       if (action === 'unban') {
+        // Older releases also set a Supabase Auth ban. Clear that legacy flag
+        // as well as the current database restriction.
+        const { error: authUnbanError } = await service.auth.admin.updateUserById(targetId, { ban_duration: 'none' })
+        if (authUnbanError) legacyAuthWarning = ` The database restriction was removed, but an older Auth ban could not be cleared: ${authUnbanError.message}`
         const { error } = await service.from('admin_user_bans').delete().eq('user_id', targetId)
-        if (error) return json({ error: `Sign-in was restored, but the database restriction could not be removed: ${error.message}` }, 500)
+        if (error) return json({ error: `Could not remove the account restriction: ${error.message}` }, 500)
       }
-      const { error: logError } = await service.from('admin_action_logs').insert({ actor_id: actorId, action: action === 'ban' ? 'user.banned' : 'user.unbanned', details: { user_id: targetId, reason } })
-      if (logError) return json({ ok: true, action, user_id: targetId, warning: `Action applied, but audit logging failed: ${logError.message}` })
-      return json({ ok: true, action, user_id: targetId })
+      const { error: logError } = await service.from('admin_action_logs').insert({ actor_id: actorId, action: action === 'ban' ? 'user.banned' : 'user.unbanned', details: { user_id: targetId, reason, duration_minutes: action === 'ban' ? duration : null } })
+      if (logError) return json({ ok: true, action, user_id: targetId, warning: `Action applied, but audit logging failed: ${logError.message}${legacyAuthWarning}` })
+      return json({ ok: true, action, user_id: targetId, ...(legacyAuthWarning ? { warning: legacyAuthWarning.trim() } : {}) })
     }
 
     const { error: logError } = await service.from('admin_action_logs').insert({

@@ -152,6 +152,7 @@ Deno.serve(async (request) => {
 })
 
 async function cleanupExpiredAttachments(admin: ReturnType<typeof createClient>) {
+  const startedAt = new Date().toISOString()
   const cleanupBefore = new Date().toISOString()
   const { data: expired, error: queryError } = await admin
     .from('messages')
@@ -162,10 +163,14 @@ async function cleanupExpiredAttachments(admin: ReturnType<typeof createClient>)
     .order('expires_at', { ascending: true })
     .limit(100)
 
-  if (queryError) return json({ error: queryError.message }, 500)
-  if (!expired?.length) return json({ deleted: 0 })
+  if (queryError) {
+    await admin.from('attachment_cleanup_runs').insert({ started_at: startedAt, finished_at: new Date().toISOString(), status: 'failed', details: queryError.message })
+    return json({ error: queryError.message }, 500)
+  }
 
   let deleted = 0
+  let failed = 0
+  const failures: string[] = []
   for (const row of expired) {
     try {
       if (row.attachment_provider === 'cloudinary') {
@@ -182,8 +187,16 @@ async function cleanupExpiredAttachments(admin: ReturnType<typeof createClient>)
       if (markError) throw markError
       deleted++
     } catch (error) {
+      failed++
+      failures.push(`${row.id}: ${asMessage(error)}`)
       console.error(`Attachment cleanup failed for ${row.id}:`, asMessage(error))
     }
   }
-  return json({ deleted, checked: expired.length })
+  const status = failed === 0 ? 'succeeded' : deleted === 0 ? 'failed' : 'partial'
+  const { error: runError } = await admin.from('attachment_cleanup_runs').insert({
+    started_at: startedAt, finished_at: new Date().toISOString(), status,
+    checked: expired?.length || 0, deleted, failed, details: failures.slice(0, 20).join('\n').slice(0, 4000),
+  })
+  if (runError) console.error('Could not record cleanup run:', runError.message)
+  return json({ deleted, checked: expired?.length || 0, failed, status })
 }
