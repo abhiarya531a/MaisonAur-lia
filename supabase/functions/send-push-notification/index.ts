@@ -81,6 +81,8 @@ Deno.serve(async (request) => {
       body = 'Tap to open Vibesync and answer'
     }
 
+    const { data: featureRow } = await service.from('admin_settings').select('value').eq('setting_key', 'features').maybeSingle()
+    if (featureRow?.value?.push_notifications_enabled === false) return json({ sent: 0, reason: 'Push notifications are disabled by an administrator' })
     const [{ data: sender }, { data: devices, error: deviceError }] = await Promise.all([
       service.from('profiles').select('display_name').eq('id', senderId).maybeSingle(),
       service.from('push_devices').select('token').eq('user_id', recipientId),
