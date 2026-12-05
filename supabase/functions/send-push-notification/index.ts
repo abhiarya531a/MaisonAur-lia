@@ -45,15 +45,23 @@ Deno.serve(async (request) => {
     if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
     if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
     const url = Deno.env.get('SUPABASE_URL')
+    const anonKey = Deno.env.get('SUPABASE_ANON_KEY')
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
     const serviceAccountText = Deno.env.get('FIREBASE_SERVICE_ACCOUNT')
-    if (!url || !serviceKey || !serviceAccountText) return json({ error: 'Push notification server secrets are not configured' }, 500)
+    if (!url || !serviceKey || !anonKey || !serviceAccountText) return json({ error: 'Push notification server secrets are not configured' }, 500)
 
     const bearer = request.headers.get('Authorization')?.replace(/^Bearer\s+/i, '')
     if (!bearer) return json({ error: 'Sign in to send this notification' }, 401)
-    const service = createClient(url, serviceKey, { auth: { persistSession: false } })
-    const { data: auth, error: authError } = await service.auth.getUser(bearer)
-    if (authError || !auth.user) return json({ error: 'Your session is invalid or expired' }, 401)
+    const userClient = createClient(url, anonKey, {
+      global: { headers: { Authorization: `Bearer ${bearer}` } },
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    })
+    const { data: auth, error: authError } = await userClient.auth.getUser()
+    if (authError || !auth.user) {
+      console.warn('Push request rejected: Supabase could not validate the user token', authError?.message || 'No user returned')
+      return json({ error: 'Supabase could not validate this user session', detail: authError?.message || null }, 401)
+    }
+    const service = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } })
     const actorId = auth.user.id
     let input: { type?: string; event_id?: string }
     try { input = await request.json() } catch { return json({ error: 'Invalid request body' }, 400) }
