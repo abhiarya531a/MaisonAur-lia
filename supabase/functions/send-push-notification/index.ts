@@ -74,14 +74,14 @@ Deno.serve(async (request) => {
     let title = ''
     let body = ''
     if (type === 'message') {
-      const { data: message, error } = await service.from('messages').select('id,sender_id,receiver_id,deleted_at,attachment_path').eq('id', eventId).maybeSingle()
+      const { data: message, error } = await userClient.from('messages').select('id,sender_id,receiver_id,deleted_at,attachment_path').eq('id', eventId).maybeSingle()
       if (error) return json({ error: `Could not verify message: ${error.message}` }, 500)
       if (!message || message.sender_id !== actorId || message.deleted_at) return json({ error: 'Message is not eligible for notification' }, 403)
       recipientId = message.receiver_id
       title = 'New message'
       body = message.attachment_path ? 'Shared an attachment with you' : 'You received a message'
     } else {
-      const { data: call, error } = await service.from('voice_calls').select('id,caller_id,callee_id,call_type,status').eq('id', eventId).maybeSingle()
+      const { data: call, error } = await userClient.from('voice_calls').select('id,caller_id,callee_id,call_type,status').eq('id', eventId).maybeSingle()
       if (error) return json({ error: `Could not verify call: ${error.message}` }, 500)
       if (!call || call.caller_id !== actorId || call.status !== 'ringing') return json({ error: 'Call is not eligible for notification' }, 403)
       recipientId = call.callee_id
