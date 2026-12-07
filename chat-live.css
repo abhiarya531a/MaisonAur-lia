@@ -254,3 +254,12 @@
 .voice-person-orb>.call-peer-avatar{width:100%;height:100%;border:0;border-radius:50%;background:transparent;color:#fff;font-size:34px;box-shadow:none}.voice-person-orb>.call-peer-avatar>.avatar-image{border-radius:50%}.video-call-placeholder>.call-peer-avatar{width:72px;height:72px;border:2px solid #ffffff80;border-radius:50%;background:linear-gradient(145deg,#efa07a,#c86e62);font-size:24px}.video-call-placeholder>.call-peer-avatar>.avatar-image{border-radius:50%}.call-mini-restore>.call-mini-avatar{width:38px;height:38px;flex:0 0 38px;border:1px solid #ffffff6b;border-radius:50%;background:#ffffff14;font-size:14px}.call-mini-restore>.call-mini-avatar>.avatar-image{border-radius:50%}.profile-hero-art.has-photo{background:transparent}.profile-hero-art.has-photo>.profile-orbit,.profile-hero-art.has-photo>.profile-hero-spark{display:none}.profile-hero-art.has-photo>.profile-hero-avatar{position:absolute;inset:0;width:100%!important;height:100%!important;border:0!important;border-radius:inherit!important;box-shadow:none!important}.profile-hero-avatar>.avatar-image{border-radius:inherit}
 .video-call-placeholder>.call-peer-avatar>.avatar-fallback{width:auto;height:auto;border:0;border-radius:inherit;background:transparent;font-size:inherit;font-weight:inherit}
 @media(max-width:600px){.chat-media-viewer{padding:0}.chat-media-viewer-card{width:100%;height:100%;border:0;border-radius:0}.chat-media-viewer-content{padding:6px 8px max(14px,env(safe-area-inset-bottom))}.chat-media-viewer-video{max-height:100%;border-radius:0}.chat-video-trigger{max-width:72vw}.chat-image-trigger .chat-attachment-image{max-height:300px}}
+
+/* Give the call state a clear visual transition without changing its controls. */
+.voice-call-card.is-connected{background:radial-gradient(ellipse at 50% 28%,#e5f0e3 0%,#f5f4ec 46%,#fff 100%)}
+.voice-call-card.is-connected .voice-call-status{display:inline-flex;align-items:center;gap:8px;color:#486b52}
+.voice-call-card.is-connected .voice-call-status:before{width:8px;height:8px;border-radius:50%;background:#54a66a;box-shadow:0 0 0 4px #54a66a22;content:""}
+.video-call-card.is-connected .voice-call-status:before{display:none}
+.voice-call-card .voice-call-controls .voice-control{transition:transform .16s ease,box-shadow .16s ease,background-color .16s ease}
+.voice-call-card .voice-call-controls .voice-control:active{transform:scale(.94)}
+@media(prefers-reduced-motion:reduce){.voice-call-card .voice-call-controls .voice-control{transition:none}}
