@@ -126,7 +126,7 @@
 .video-call-placeholder[hidden]{display:none}
 .video-call-placeholder span{width:72px;height:72px;display:grid;place-items:center;border:3px solid #ffffff80;border-radius:50%;background:linear-gradient(145deg,#efa07a,#c86e62);font-size:24px;font-weight:700}
 .video-call-placeholder b{font-size:13px}
-.video-local-preview{position:absolute;right:14px;bottom:14px;z-index:2;width:clamp(78px,20%,150px);aspect-ratio:3/4;object-fit:cover;border:2px solid #fff;border-radius:13px;background:#26372c;box-shadow:0 5px 18px #0005;transform:scaleX(-1)}
+.video-local-preview{position:absolute;right:14px;bottom:14px;z-index:2;width:clamp(78px,20%,150px);aspect-ratio:3/4;object-fit:contain;border:2px solid #fff;border-radius:13px;background:#26372c;box-shadow:0 5px 18px #0005}
 .video-local-preview{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 .video-local-preview.is-dragging{cursor:grabbing;transition:none}
 .video-call-card h2{position:absolute;z-index:3;left:28px;bottom:calc(166px + env(safe-area-inset-bottom));margin:0;color:#fff;font:600 24px var(--display,Georgia,serif);text-shadow:0 2px 12px #0009}
