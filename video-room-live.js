@@ -114,7 +114,7 @@
   function openInvitePicker() { if (room) openPicker({ roomId: room.id }); }
   window.vibesyncInviteVideoPeople = peerId => {
     if (room) return openInvitePicker();
-    if (typeof activeVoiceCall === 'undefined' || !activeVoiceCall || activeVoiceCall.callType !== 'video' || activeVoiceCall.peerId !== peerId) return toastRoom('There is no active video call to add people to.');
+    if (typeof activeVoiceCall === 'undefined' || !activeVoiceCall || activeVoiceCall.peerId !== peerId) return toastRoom('There is no active call to add people to.');
     openPicker({ preset: [peerId], upgradePeer: peerId });
   };
   window.vibesyncVideoRoomActive = () => !!room;
@@ -124,20 +124,27 @@
   }
   async function createRoom(targets, carriedStream = null, upgradeDirect = false) {
     if (typeof activeVoiceCall !== 'undefined' && activeVoiceCall && !upgradeDirect) throw new Error('End your current direct call before starting a group video room.');
-    let stream = carriedStream;
+    let stream = carriedStream, ownedTracks = [], transitioned = false;
     try {
-      if (!stream) stream = await startLocalMedia();
+      if (!stream && upgradeDirect && activeVoiceCall?.callType === 'voice') {
+        if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) throw new Error('Video calls require HTTPS and a browser with camera support.');
+        const camera = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } } });
+        ownedTracks = camera.getTracks();
+        const microphone = window.vibesyncEndDirectForRoom?.audioTrack?.();
+        if (!microphone) throw new Error('Your microphone is not available for the group call.');
+        stream = new MediaStream([microphone, ...camera.getTracks()]);
+      } else if (!stream) { stream = await startLocalMedia(); ownedTracks = stream.getTracks(); }
       const { data, error } = await sb.rpc('create_video_call_room', { targets });
       if (error) throw error;
       if (upgradeDirect) {
-        const retained = await window.vibesyncEndDirectForRoom?.();
+        const retained = await window.vibesyncEndDirectForRoom?.(stream);
         if (!retained) throw new Error('Could not move your active call into the group room.');
-        stream = retained;
+        stream = retained; transitioned = true;
       }
       await enterRoom(data, stream);
       document.querySelector('.video-room-picker-backdrop')?.remove();
       if (upgradeDirect) toastRoom('Group call is ready. Your friend will see the room invite shortly.');
-    } catch (error) { if (!upgradeDirect) stream?.getTracks().forEach(track => track.stop()); throw error; }
+    } catch (error) { (transitioned ? stream?.getTracks() : ownedTracks).forEach(track => track.stop()); throw error; }
   }
   async function respondInvite(roomId, accept) {
     if (!accept) { const { error } = await sb.rpc('respond_video_call_invite', { room: roomId, join_call: false }); if (error) toastRoom(error.message); document.querySelector(`[data-room-invite-card="${roomId}"]`)?.remove(); return; }
@@ -268,19 +275,6 @@
     showInvite(data[0], inviter);
   }
   function launch(roomPeer) { openPicker({ preset: roomPeer ? [roomPeer] : [] }); }
-  const originalChatPanel = window.chatPanel;
-  if (typeof originalChatPanel === 'function') window.chatPanel = function(chat) {
-    let html = originalChatPanel(chat);
-    const end = html.lastIndexOf('</div></header>');
-    if (end >= 0 && (chat.friend || state.matched?.some(match => match.id === chat.id))) {
-      html = html.slice(0, end) + `<button class="icon-btn video-room-launch" type="button" data-video-room-start="${escHtml(chat.id)}" title="Start group video call" aria-label="Start group video call"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 10l5-3v10l-5-3M4 6h11v12H4zM8 6l2-3h4l2 3"/></svg></button>` + html.slice(end);
-    }
-    return html;
-  };
-  document.addEventListener('click', event => {
-    const start = event.target.closest('[data-video-room-start]');
-    if (start) { event.preventDefault(); event.stopImmediatePropagation(); launch(start.dataset.videoRoomStart); }
-  }, true);
   setInterval(pollInvites, 1800);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) pollInvites(); });
   window.addEventListener('beforeunload', () => { if (room) { sb.rpc('leave_video_call_room', { room: room.id }); localMedia?.getTracks().forEach(track => track.stop()); screenMedia?.getTracks().forEach(track => track.stop()); } });
