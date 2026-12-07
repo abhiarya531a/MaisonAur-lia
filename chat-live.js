@@ -123,12 +123,13 @@ let voiceCallChannel=null,activeVoiceCall=null,voicePeer=null,voiceLocalStream=n
 // Multiple STUN endpoints improve server-reflexive candidate gathering while
 // keeping the direct-only policy (no TURN credentials or relay servers).
 const voiceIceConfig={iceTransportPolicy:'all',iceServers:[
+ {urls:'stun:stun.cloudflare.com:3478'},
  {urls:'stun:stun.l.google.com:19302'},
  {urls:'stun:stun1.l.google.com:19302'},
  {urls:'stun:stun2.l.google.com:19302'},
  {urls:'stun:stun3.l.google.com:19302'},
  {urls:'stun:stun4.l.google.com:19302'}
-]};
+],iceCandidatePoolSize:4};
 let callToneContext=null,callToneInterval=0,callToneNodes=new Set(),callToneMode='',callToneCallId='';
 function getCallToneContext(){const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return null;try{if(!callToneContext)callToneContext=new Ctx();if(callToneContext.state==='suspended')callToneContext.resume().catch(()=>{});return callToneContext}catch{return null}}
 function stopCallTone(){clearInterval(callToneInterval);callToneInterval=0;callToneMode='';callToneCallId='';for(const node of callToneNodes){try{node.stop()}catch{}}callToneNodes.clear()}
