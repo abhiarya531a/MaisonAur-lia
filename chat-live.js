@@ -325,6 +325,7 @@ startVoiceCall=async function(peerId,callType='voice'){
  callType=callType==='video'?'video':'voice';if(!voiceCanCall(peerId)){toast('Calls are available between friends and Vibe matches');return}if(activeVoiceCall){toast('Finish your current call first');return}if(!window.RTCPeerConnection){toast('Calls are not supported in this browser');return}
  voiceLocalStream=await acquireVoiceMicrophone(callType);if(!voiceLocalStream)return;if(activeVoiceCall){voiceLocalStream.getTracks().forEach(track=>track.stop());voiceLocalStream=null;toast('You already have an incoming call');return}
  const {data,error}=await sb.rpc('create_voice_call',{target:peerId,requested_type:callType});if(error){voiceLocalStream.getTracks().forEach(track=>track.stop());voiceLocalStream=null;toast(error.message);return}
+ if(typeof notifyAndroidPush==='function')void notifyAndroidPush('call',data)
  activeVoiceCall={id:data,peerId,role:'caller',callType,status:'ringing',muted:false,cameraMuted:false,connectedAt:null};voiceRemoteStream=new MediaStream();voicePendingIce=[];voiceOfferStarted=false;voiceCallClosing=false;renderVoiceCall();createVoicePeer();voiceRingTimer=setTimeout(()=>{if(activeVoiceCall?.id===data)endVoiceCall('missed','No answer')},50000);const {data:latestCall}=await sb.from('voice_calls').select('*').eq('id',data).maybeSingle();if(latestCall?.status==='active')receiveVoiceCallRow(latestCall,'UPDATE');else if(latestCall&&['ended','declined','missed','failed'].includes(latestCall.status))receiveVoiceCallRow(latestCall,'UPDATE');
 };
 subscribeVoiceCalls=function(){
