@@ -142,14 +142,14 @@ async function startNewLiveSessionWithPlayers(row){
  const {data,error}=await sb.from('game_sessions').insert({player_a:host,player_b:players[1],game_type:row.game_type,state:initial,status:'waiting'}).select('*').single();
  if(error){toast(error.message);return}
  const participants=players.map((id,index)=>({game_id:data.id,user_id:id,invited_by:host,status:index===0?'joined':'invited'}));
- const {error:participantError}=await sb.from('game_participants').insert(participants);if(participantError){toast(participantError.message);return}
+ const {error:participantError}=await sb.from('game_participants').insert(participants);if(participantError){toast(participantError.message);return}notifyAndroidPush('game_invite',data.id);
  liveGameRow=data;watchLiveGame(data.id);renderLiveGame();
 }
 async function inviteLiveGamePlayer(){
  const row=liveGameRow,target=$('[data-live-invite-user]')?.value;if(!row||!target)return;const existing=gamePlayers(row),invited=row.state?.invited_players||[],limit=gamePlayerLimit(row.game_type);if(existing.includes(target)||invited.includes(target)){toast('That player is already in or invited to this room');return}if(existing.length+invited.length>=limit){toast(`This game supports up to ${limit} players`);return}const s={...row.state,invited_players:[...invited,target]};
  if(!await writeLiveGameState(s,row.status))return;
  const {error}=await sb.from('game_participants').insert({game_id:row.id,user_id:target,invited_by:authUser.id,status:'invited'});
- if(error){const rollback={...liveGameRow.state,invited_players:(liveGameRow.state.invited_players||[]).filter(id=>id!==target)};await writeLiveGameState(rollback,row.status);toast(error.message);return}toast('Game invitation sent');
+ if(error){const rollback={...liveGameRow.state,invited_players:(liveGameRow.state.invited_players||[]).filter(id=>id!==target)};await writeLiveGameState(rollback,row.status);toast(error.message);return}notifyAndroidPush('game_invite',row.id);toast('Game invitation sent');
 }
 joinLiveGame=async function(){
  const row=liveGameRow;if(!row||!authUser)return;const initialInvite=row.player_b===authUser.id&&row.status==='waiting',additionalInvite=(row.state.invited_players||[]).includes(authUser.id);if(!initialInvite&&!additionalInvite)return;
@@ -299,7 +299,7 @@ async function inviteLiveGamePlayer(){
  const row=liveGameRow,target=$('[data-live-invite-user]')?.value;if(!row||!target)return;const s={...row.state,invited_players:[...(row.state.invited_players||[]),target]};
  if(!await writeLiveGameState(s,row.status))return;
  const {error}=await sb.from('game_participants').insert({game_id:row.id,user_id:target,invited_by:authUser.id,status:'invited'});
- if(error){const rollback={...liveGameRow.state,invited_players:(liveGameRow.state.invited_players||[]).filter(id=>id!==target)};await writeLiveGameState(rollback,row.status);toast(error.message);return}toast('Game invitation sent');
+ if(error){const rollback={...liveGameRow.state,invited_players:(liveGameRow.state.invited_players||[]).filter(id=>id!==target)};await writeLiveGameState(rollback,row.status);toast(error.message);return}notifyAndroidPush('game_invite',row.id);toast('Game invitation sent');
 }
 document.addEventListener('click',event=>{
  const target=event.target.closest('[data-live-guess-lobby]');if(target){event.preventDefault();event.stopImmediatePropagation();openLiveArcadeLobby();return}
