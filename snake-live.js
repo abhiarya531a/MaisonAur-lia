@@ -256,7 +256,7 @@ function snakeStopRoom() {
  snakeChannel=null;snakeChannelRoom=null;
 }
 async function snakePersistSnapshot(runtime) {
- if(snakePersistBusy||!liveGameRow||liveGameRow.id!==runtime.roomId||liveGameRow.status!=='active')return;
+ if(!isServerValidatedLiveGame('snake')||snakePersistBusy||!liveGameRow||liveGameRow.id!==runtime.roomId||liveGameRow.status!=='active')return;
  snakePersistBusy=true;
  try {
   const row=liveGameRow,state={...row.state,snake_snapshot:snakeSnapshotEnvelope(runtime)};
@@ -267,7 +267,7 @@ async function snakePersistSnapshot(runtime) {
  } finally {snakePersistBusy=false}
 }
 async function snakeFinish(runtime) {
- if(runtime.finishing||!liveGameRow||liveGameRow.id!==runtime.roomId)return;
+ if(!isServerValidatedLiveGame('snake')||runtime.finishing||!liveGameRow||liveGameRow.id!==runtime.roomId)return;
  runtime.finishing=true;snakeStopAuthority();
  const scores=Object.fromEntries(gamePlayers(liveGameRow).map(uid=>[uid,runtime.snapshot.snakes.find(item=>item.uid===uid)?.score||0]));
  const state={...liveGameRow.state,snake_snapshot:snakeSnapshotEnvelope(runtime),winner_uid:runtime.snapshot.winnerUid,scores};
@@ -277,7 +277,7 @@ async function snakeFinish(runtime) {
  liveGameRow=data;renderLiveGame();
 }
 function snakeStartAuthority(row,snapshot) {
- if(!row||row.status!=='active'||!authUser||snakeRuntime?.roomId===row.id&&snakeRuntime.timer)return;
+ if(!isServerValidatedLiveGame(row?.game_type)||!row||row.status!=='active'||!authUser||snakeRuntime?.roomId===row.id&&snakeRuntime.timer)return;
  if(snakeRuntime?.roomId!==row.id)snakeStopAuthority();
  const players=gamePlayers(row),runtime=snakeRuntime?.roomId===row.id?snakeRuntime:{roomId:row.id,snapshot:snakeClone(snapshot||snakeMakeSnapshot(players[0])),timer:null,lastInputAt:{}};
  runtime.hostId=players[0];runtime.snapshot=runtime.snapshot||snakeClone(snapshot||snakeMakeSnapshot(players[0]));runtime.lastInputAt=runtime.lastInputAt||{};
@@ -305,7 +305,7 @@ function snakeStartAuthority(row,snapshot) {
  },SNAKE_STEP_MS);
 }
 function snakeEnsureSession(row) {
- if(!row||row.game_type!=='snake')return;
+ if(!isServerValidatedLiveGame(row?.game_type)||!row||row.game_type!=='snake')return;
  if(snakeChannelRoom&&snakeChannelRoom!==row.id)snakeStopRoom();
  const snapshot=snakeCurrentSnapshot(row)||row.state?.snake_snapshot;
  snakeEnsureChannel(row);
@@ -335,7 +335,7 @@ const snakeRenderLiveGameBase=renderLiveGame;
 renderLiveGame=function(){
  const row=liveGameRow;
  if(row?.state?.room_leave){if(snakeChannelRoom)snakeStopRoom();snakeRenderLiveGameBase();return}
- if(row?.game_type==='snake'){snakeEnsureSession(row);snakeRender(row);return}
+ if(row?.game_type==='snake'){if(!isServerValidatedLiveGame(row.game_type)){if(snakeChannelRoom)snakeStopRoom();snakeRenderLiveGameBase();return}snakeEnsureSession(row);snakeRender(row);return}
  if(snakeChannelRoom)snakeStopRoom();
  snakeRenderLiveGameBase();
 };
@@ -348,7 +348,7 @@ liveArcadeBody=function(row,partner){return row?.game_type==='snake'?`<div class
 
 async function snakeJoinLiveGame() {
  const row=liveGameRow,me=authUser?.id;
- if(!row||row.game_type!=='snake'||!me)return;
+ if(!row||row.game_type!=='snake'||!me||!isServerValidatedLiveGame(row.game_type)){toast('Snake Arena is paused until its moves are validated by the server.');return}
  const firstInvite=row.player_b===me&&row.status==='waiting',additionalInvite=(row.state?.invited_players||[]).includes(me);
  if(!firstInvite&&!additionalInvite)return;
  const {data,error}=await sb.from('game_participants').update({status:'joined'}).eq('game_id',row.id).eq('user_id',me).eq('status','invited').select('user_id').maybeSingle();
