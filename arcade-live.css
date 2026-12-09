@@ -97,7 +97,7 @@
 .arcade-friend-picker .live-arcade-choice button{border-radius:999px;transition:transform .15s,background .15s,border-color .15s}
 .arcade-friend-picker .live-arcade-choice button:hover{transform:translateY(-1px);background:#e8efe7;border-color:#cddbcf}
 .modal:has(.game-launch-panel){width:min(690px,calc(100vw - 28px));max-height:92dvh;overflow:auto;padding:0;border:1px solid #ffffff70;border-radius:26px;background:#fffefa}
-.modal:has(.game-launch-panel)>.modal-close{z-index:2;top:14px;right:14px;width:34px;height:34px;border:1px solid #ffffff40;border-radius:50%;background:#ffffff20;color:#fff;font-size:21px;backdrop-filter:blur(8px)}
+.modal:has(.game-launch-panel)>.modal-close{z-index:2;top:14px;right:14px;width:34px;height:34px;border:1px solid #00000040;border-radius:50%;background:#ffffff20;color:#fff;font-size:21px;backdrop-filter:blur(8px)}
 .modal:has(.game-launch-panel)>.game-launch-panel{margin:0;border:0;border-radius:25px;box-shadow:none}
 .modal:has(.game-launch-panel)>.game-launch-panel.game-launch-empty{padding-right:60px}
 .arcade-discovery{margin:0 0 15px}
