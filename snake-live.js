@@ -15,6 +15,10 @@ let snakeLocalBoost = false;
 let snakeBoostTimer = null;
 let snakeInputAt = 0;
 let snakePersistBusy = false;
+let snakeVisualFrame = 0;
+let snakeVisualPrevious = null;
+let snakeVisualCurrent = null;
+let snakeVisualStartedAt = 0;
 
 function snakeClone(value) {
  return JSON.parse(JSON.stringify(value));
@@ -88,7 +92,7 @@ function snakeLeaderboardMarkup(snapshot,players) {
  const botRows=(snapshot?.snakes||[]).filter(item=>item.bot).map(item=>({uid:item.uid,name:item.name,score:item.score||0,length:item.body?.length||0,alive:!!item.alive}));
  return [...humanRows,...botRows].sort((a,b)=>Number(b.alive)-Number(a.alive)||b.score-a.score||b.length-a.length).slice(0,8).map((item,index)=>`<li class="${item.alive?'':'is-out'}"><span>${index+1}</span><b>${esc(item.name)}</b><small>${item.alive?`${item.score} food · ${item.length} long`:'Out'}</small></li>`).join('');
 }
-function snakeDraw(snapshot) {
+function snakeDraw(snapshot,previous=null,progress=1) {
  const canvas=document.querySelector('[data-snake-board]');
  if(!canvas||!snapshot)return;
  const ctx=canvas.getContext('2d');
@@ -106,9 +110,14 @@ function snakeDraw(snapshot) {
  }
  for(const snake of snapshot.snakes||[]){
   if(!snake.alive||!snake.body?.length)continue;
+  const previousSnake=previous?.snakes?.find(item=>item.uid===snake.uid);
+  const points=snake.body.map((point,index)=>{
+   const from=previousSnake?.alive?previousSnake.body[Math.max(0,index-1)]:null;
+   return from&&progress<1?{x:from.x+(point.x-from.x)*progress,y:from.y+(point.y-from.y)*progress}:point;
+  });
   ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=cell*.72;ctx.strokeStyle=snake.color;ctx.globalAlpha=.72;
-  ctx.beginPath();snake.body.forEach((point,index)=>{const x=(point.x+.5)*cell,y=(point.y+.5)*cell;if(index===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});ctx.stroke();ctx.globalAlpha=1;
-  const head=snake.body[0],x=(head.x+.5)*cell,y=(head.y+.5)*cell;
+  ctx.beginPath();points.forEach((point,index)=>{const x=(point.x+.5)*cell,y=(point.y+.5)*cell;if(index===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});ctx.stroke();ctx.globalAlpha=1;
+  const head=points[0],x=(head.x+.5)*cell,y=(head.y+.5)*cell;
   ctx.beginPath();ctx.fillStyle=snake.color;ctx.shadowColor=snake.color;ctx.shadowBlur=10;ctx.arc(x,y,cell*.43,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
   ctx.fillStyle='#fff';ctx.font=`bold ${cell*.48}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(snake.name.slice(0,1).toUpperCase(),x,y);
  }
@@ -116,6 +125,16 @@ function snakeDraw(snapshot) {
  if(leaderboard)leaderboard.innerHTML=snakeLeaderboardMarkup(snapshot,gamePlayers(row));
  const timer=document.querySelector('[data-snake-clock]');
  if(timer)timer.textContent=snapshot.deadline?snakeFormatTime(snapshot.deadline-Date.now()):'3:00';
+}
+function snakeDrawAnimationFrame(now) {
+ const progress=Math.min(1,(now-snakeVisualStartedAt)/SNAKE_STEP_MS);
+ snakeDraw(snakeVisualCurrent,snakeVisualPrevious,progress);
+ if(progress<1){snakeVisualFrame=requestAnimationFrame(snakeDrawAnimationFrame);return}
+ snakeVisualFrame=0;snakeVisualPrevious=null;
+}
+function snakeAnimateSnapshot(previous,current) {
+ snakeVisualPrevious=previous;snakeVisualCurrent=current;snakeVisualStartedAt=performance.now();
+ if(!snakeVisualFrame)snakeVisualFrame=requestAnimationFrame(snakeDrawAnimationFrame);
 }
 function snakeIsReverse(a,b){return a.x===-b.x&&a.y===-b.y}
 function snakeInside(point){return point.x>=0&&point.x<SNAKE_COLS&&point.y>=0&&point.y<SNAKE_ROWS}
@@ -155,7 +174,7 @@ function snakeStep(snapshot,players,now) {
    if(ownBody.some(point=>point.x===plan.head.x&&point.y===plan.head.y)){plan.dead=true;continue}
    for(const other of snapshot.snakes){
     if(!other.alive||other.uid===snake.uid)continue;
-    const otherMoves=moving.some(item=>item.snake.uid===other.uid);
+    const otherMoves=moving.some(item=>item.uid===other.uid);
     const otherFood=plans.find(item=>item.snake.uid===other.uid)?.food;
     const body=otherMoves&&!otherFood?other.body.slice(0,-1):other.body;
     if(body.some(point=>point.x===plan.head.x&&point.y===plan.head.y)){plan.dead=true;break}
@@ -218,7 +237,7 @@ function snakeEnsureChannel(row) {
   .on('broadcast',{event:'snake-input'},message=>{if(snakeRuntime?.hostId===authUser?.id)snakeApplyInput(message.payload?.user_id,message.payload||{})})
   .on('broadcast',{event:'snake-snapshot'},message=>{
    const payload=message.payload;if(!payload||payload.host_id===authUser?.id)return;
-   snakeLatestSnapshot=payload.snapshot;snakeDraw(snakeLatestSnapshot);
+   const previous=snakeLatestSnapshot;snakeLatestSnapshot=payload.snapshot;snakeAnimateSnapshot(previous,snakeLatestSnapshot);
    snakeSetStatus(payload.status||'Live · eat, grow, and survive');
   })
   .subscribe(status=>{if(status==='SUBSCRIBED'&&snakeRuntime?.hostId===authUser?.id)snakeSend(snakeChannel,'snake-snapshot',{host_id:authUser.id,snapshot:snakeSnapshotEnvelope(snakeRuntime),status:'Live · eat, grow, and survive'})});
@@ -231,6 +250,8 @@ function snakeStopRoom() {
  snakeStopAuthority();
  snakeRuntime=null;snakeLatestSnapshot=null;snakeLocalBoost=false;snakeLastLocalDirection=null;snakeDirectionRoom=null;
  if(snakeBoostTimer){clearInterval(snakeBoostTimer);snakeBoostTimer=null}
+ if(snakeVisualFrame)cancelAnimationFrame(snakeVisualFrame);
+ snakeVisualFrame=0;snakeVisualPrevious=null;snakeVisualCurrent=null;
  if(snakeChannel&&sb)sb.removeChannel(snakeChannel);
  snakeChannel=null;snakeChannelRoom=null;
 }
@@ -275,8 +296,9 @@ function snakeStartAuthority(row,snapshot) {
   for(const uid of joined)if(!runtime.snapshot.snakes.some(snake=>snake.uid===uid)){
    runtime.snapshot.snakes.push(snakeMakePlayer(uid,person(uid).display_name,false,runtime.snapshot))
   }
+  const previous=snakeClone(runtime.snapshot);
   snakeStep(runtime.snapshot,joined,Date.now());
-  snakeLatestSnapshot=runtime.snapshot;snakeDraw(runtime.snapshot);
+  snakeLatestSnapshot=runtime.snapshot;snakeAnimateSnapshot(previous,runtime.snapshot);
   snakeSend(snakeChannel,'snake-snapshot',{host_id:authUser.id,snapshot:snakeSnapshotEnvelope(runtime),status:runtime.snapshot.winnerUid?'Match complete':'Live · eat, grow, and survive'});
   if(runtime.snapshot.winnerUid){snakeFinish(runtime);return}
   if(runtime.snapshot.tick%10===0)snakePersistSnapshot(runtime);
@@ -379,6 +401,15 @@ document.addEventListener('click',event=>{
  const direction=event.target.closest('[data-snake-dir]');
  if(direction){event.preventDefault();event.stopImmediatePropagation();snakeHandleDirection(direction.dataset.snakeDir);return}
  if(event.target.closest('[data-snake-boost]')){event.preventDefault();snakeStartBoost()}
+},true);
+document.addEventListener('pointermove',event=>{
+ const canvas=event.target.closest('[data-snake-board]');
+ if(!canvas||event.pointerType!=='mouse'||liveGameRow?.game_type!=='snake')return;
+ const snake=snakeCurrentSnapshot()?.snakes?.find(item=>item.uid===authUser?.id&&item.alive);
+ if(!snake?.body?.length)return;
+ const rect=canvas.getBoundingClientRect(),head=snake.body[0],dx=event.clientX-(rect.left+(head.x+.5)*rect.width/SNAKE_COLS),dy=event.clientY-(rect.top+(head.y+.5)*rect.height/SNAKE_ROWS);
+ if(Math.abs(dx)+Math.abs(dy)<12)return;
+ snakeSendInput(Math.abs(dx)>Math.abs(dy)?{x:Math.sign(dx),y:0}:{x:0,y:Math.sign(dy)});
 },true);
 document.addEventListener('pointerdown',event=>{
  const boost=event.target.closest('[data-snake-boost]');
