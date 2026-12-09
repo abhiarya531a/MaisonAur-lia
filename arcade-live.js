@@ -40,15 +40,49 @@ gamesPage=function(){
   .replace('2 PLAYERS · PASS & PLAY','LIVE · UP TO 4 FRIENDS')
   .replace('SOLO · PERSONAL BEST','LIVE · UP TO 4 FRIENDS');
 };
+const gamesPageBeforeDiscovery=gamesPage;
+gamesPage=function(){
+ const filters=`<section class="arcade-discovery" aria-label="Find a game"><label class="arcade-search"><span aria-hidden="true">⌕</span><input type="search" data-arcade-search placeholder="Search games and moods" aria-label="Search games and moods"><kbd>⌕</kbd></label><div class="arcade-filter-row" role="group" aria-label="Filter games"><button type="button" class="is-active" data-arcade-filter="all" aria-pressed="true">All games</button><button type="button" data-arcade-filter="strategy" aria-pressed="false">Strategy</button><button type="button" data-arcade-filter="party" aria-pressed="false">Party</button><button type="button" data-arcade-filter="puzzles" aria-pressed="false">Puzzles</button><span data-arcade-count aria-live="polite"></span></div></section>`;
+ return gamesPageBeforeDiscovery().replace('<section class="live-arcade-invite">',`${filters}<section class="live-arcade-invite">`);
+};
+function filterArcadeGames(){
+ const root=document.querySelector('.arcade-page'),grid=root?.querySelector('.arcade-grid');
+ if(!grid)return;
+ const query=root.querySelector('[data-arcade-search]')?.value.trim().toLocaleLowerCase()||'';
+ const active=root.querySelector('[data-arcade-filter].is-active')?.dataset.arcadeFilter||'all';
+ const cards=[...grid.querySelectorAll('.arcade-card')];
+ let visible=0;
+ cards.forEach(card=>{
+  const title=card.querySelector('.arcade-copy b')?.textContent?.toLocaleLowerCase()||'';
+  const text=card.textContent.toLocaleLowerCase();
+  const category=/truth|most likely|skribbl/.test(title)?'party':/guess|memory/.test(title)?'puzzles':'strategy';
+  const show=(active==='all'||active===category)&&(!query||text.includes(query));
+  card.hidden=!show;
+  if(show)visible++;
+ });
+ const count=root.querySelector('[data-arcade-count]');
+ if(count)count.textContent=`${visible} game${visible===1?'':'s'}`;
+ const empty=grid.querySelector('.arcade-filter-empty');
+ if(visible===0&&!empty){const message=document.createElement('p');message.className='arcade-filter-empty';message.textContent='No games match that search. Try another filter.';grid.append(message)}
+ else if(visible>0)empty?.remove();
+}
+document.addEventListener('input',event=>{if(event.target.matches('[data-arcade-search]'))filterArcadeGames()});
+document.addEventListener('click',event=>{
+ const button=event.target.closest('[data-arcade-filter]');
+ if(!button)return;
+ const root=button.closest('.arcade-page');
+ root?.querySelectorAll('[data-arcade-filter]').forEach(item=>{const selected=item===button;item.classList.toggle('is-active',selected);item.setAttribute('aria-pressed',String(selected))});
+ filterArcadeGames();
+});
 function openLiveArcadeLobby(){
  const friends=gameBuddyList('arcade'),games=[['uno','UNO'],['connect','Connect Four'],['carrom','Carrom'],['guess','Guess the word'],['memory','Memory match'],['skribbl','Skribbl.io'],['mostlikely',"Who's Most Likely To"],['truth','Truth or Dare'],['tictactoe','Tic-Tac-Toe']];
- if(!friends.length){modal('<button class="modal-close" data-close>×</button><h2>Play with a friend</h2><p>Add a friend to invite them to a live arcade game.</p>');return}
- modal(`<button class="modal-close" data-close>×</button><div class="eyebrow">VIBESYNC ARCADE</div><h2>Choose a friend and game</h2><p>Invite one friend to start. Most rooms can grow to ten players.</p><div class="live-game-invite-list">${friends.map(p=>`<article class="live-game-invite arcade-invite">${avatar(p)}<div><b>${esc(p.display_name)}</b><small>@${esc(p.username)}</small></div><div class="live-arcade-choice">${games.map(([kind,label])=>`<button class="secondary" data-live-game-start="${kind}" data-id="${p.id}">${label}</button>`).join('')}</div></article>`).join('')}</div>`);
+ if(!friends.length){modal('<button class="modal-close" data-close>×</button><section class="game-launch-panel game-launch-empty"><span class="game-launch-mark">✦</span><div class="eyebrow">VIBESYNC ARCADE</div><h2>Bring a friend to the table</h2><p>Add a friend to invite them into a live arcade game.</p></section>');return}
+ modal(`<button class="modal-close" data-close>×</button><section class="game-launch-panel arcade-friend-picker"><div class="game-launch-top"><span class="game-launch-mark">✦</span><span class="game-live-pill"><i></i> CROSS-PLAY READY</span></div><div class="eyebrow">VIBESYNC ARCADE · LIVE</div><h2>Choose a friend and game</h2><p>Start a room, invite more players, and play together across web and Android.</p><div class="live-game-invite-list">${friends.map(p=>`<article class="live-game-invite arcade-invite">${avatar(p)}<div><b>${esc(p.display_name)}</b><small>@${esc(p.username)}</small></div><div class="live-arcade-choice">${games.map(([kind,label])=>`<button class="secondary" data-live-game-start="${kind}" data-id="${p.id}">${label}</button>`).join('')}</div></article>`).join('')}</div></section>`);
 }
 openGamesModal=function(){
  const matches=state.people.filter(p=>state.matched.some(m=>m.id===p.id));
- if(!matches.length){modal('<button class="modal-close" data-close>×</button><h2>Ludo and Math Duel</h2><p>These two games are only available with your active Match Vibe partner. Friends can join the other games from the Games tab.</p>');return}
- modal(`<button class="modal-close" data-close>×</button><div class="eyebrow">MATCH VIBE · LIVE GAMES</div><h2>Play together</h2><p>Ludo and Math Duel are exclusive to your active Match Vibe partner.</p><div class="live-game-invite-list">${matches.map(p=>`<article class="live-game-invite">${avatar(p)}<div><b>${esc(p.display_name)}</b><small>@${esc(p.username)}</small></div><button class="primary" data-live-game-start="ludo" data-id="${p.id}">Ludo</button><button class="secondary" data-live-game-start="math" data-id="${p.id}">Math</button></article>`).join('')}</div>`);
+ if(!matches.length){modal('<button class="modal-close" data-close>×</button><section class="game-launch-panel game-launch-empty"><span class="game-launch-mark">✦</span><div class="eyebrow">MATCH VIBE · LIVE GAMES</div><h2>Find your game partner</h2><p>Ludo and Math Duel are exclusive to your active Match Vibe partner. Friends can join other live games from the Games tab.</p></section>');return}
+ modal(`<button class="modal-close" data-close>×</button><section class="game-launch-panel"><div class="game-launch-top"><span class="game-launch-mark">✦</span><span class="game-live-pill"><i></i> LIVE WITH YOUR MATCH</span></div><div class="eyebrow">MATCH VIBE · LIVE GAMES</div><h2>Pick your next rivalry.</h2><p>Ludo and Math Duel are exclusive to your active Match Vibe partner.</p><div class="live-game-invite-list">${matches.map(p=>`<article class="live-game-invite game-launch-match">${avatar(p)}<div><b>${esc(p.display_name)}</b><small>@${esc(p.username)}</small></div><button class="primary" data-live-game-start="ludo" data-id="${p.id}">🎲 Ludo</button><button class="secondary" data-live-game-start="math" data-id="${p.id}">⚡ Math</button></article>`).join('')}</div><div class="game-launch-note">Your moves sync live between both players.</div></section>`);
 };
 
 let liveSudokuSelected=-1;
