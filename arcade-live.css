@@ -108,6 +108,8 @@
 .live-arcade-invite .primary{border-radius:11px;box-shadow:0 5px 13px #315d4028}
 .arcade-card .game-art svg{transition:transform .25s cubic-bezier(.2,.8,.2,1)}
 .arcade-card:hover .game-art svg{transform:scale(1.09) rotate(-3deg)}
+.arcade-card.is-paused{opacity:.62;cursor:not-allowed;filter:saturate(.55)}
+.arcade-card.is-paused .arcade-arrow{opacity:.55}
 .live-game-body{animation:arcade-enter .24s ease both}
 .live-connect-hole.player-1,.live-connect-hole.player-2,.live-connect-hole.player-3,.live-connect-hole.player-4{animation:disc-drop .24s cubic-bezier(.2,.8,.2,1) both}
 .live-tictactoe-board button{transition:transform .18s,background .18s,box-shadow .18s}
