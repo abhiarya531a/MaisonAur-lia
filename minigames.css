@@ -13,3 +13,53 @@
 .color-swatch:hover{transform:scale(1.15)}
 .color-swatch.chosen{box-shadow:0 0 0 2px #262626;transform:scale(1.08)}
 @media(max-width:430px){.color-picker-row>div{gap:5px}.color-swatch{width:18px;height:18px}}
+
+.arcade-page{animation:arcade-enter .38s cubic-bezier(.2,.8,.2,1) both}
+.arcade-heading h1,.game-page h1{color:#24372c}
+.arcade-discovery{display:grid;grid-template-columns:minmax(200px,1fr) auto;align-items:center;gap:12px;margin:0 0 16px}
+.arcade-search{height:46px;display:flex;align-items:center;gap:10px;padding:0 13px;border:1px solid #e4e6dc;border-radius:15px;background:#fffefa;color:#718174;box-shadow:0 5px 16px #2c44300a;transition:border-color .18s,box-shadow .18s,transform .18s}
+.arcade-search:focus-within{border-color:#91ad93;box-shadow:0 0 0 4px #34735414,0 8px 22px #2c443010;transform:translateY(-1px)}
+.arcade-search>span{font-size:23px;line-height:1}
+.arcade-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#26382d;font:500 12px var(--font,Arial,sans-serif)}
+.arcade-search input::placeholder{color:#9aa198}
+.arcade-search kbd{display:grid;place-items:center;min-width:25px;height:24px;border:1px solid #e7e8e1;border-radius:7px;background:#f7f7f1;color:#8a9289;font:11px var(--font,Arial,sans-serif)}
+.arcade-filter-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.arcade-filter-row button{padding:9px 12px;border:1px solid transparent;border-radius:999px;background:#f0f1e9;color:#6b756b;font:700 10px var(--font,Arial,sans-serif);cursor:pointer;transition:background .18s,color .18s,transform .18s,box-shadow .18s}
+.arcade-filter-row button:hover{transform:translateY(-1px);background:#e8eee5;color:#315d40}
+.arcade-filter-row button.is-active{background:#2f6547;color:#fff;box-shadow:0 5px 13px #2f65472b}
+.arcade-filter-row [data-arcade-count]{margin-left:4px;color:#8b9289;font-size:10px;white-space:nowrap}
+.arcade-grid>.arcade-card[hidden]{display:none!important}
+.arcade-filter-empty{grid-column:1/-1;margin:0;padding:24px;border:1px dashed #d9e0d6;border-radius:17px;background:#fffefa;color:#798478;font-size:12px;text-align:center}
+.arcade-card{min-height:112px;border-color:#e8e9e1;border-radius:18px;background:linear-gradient(145deg,#fffefa,#f8f8f2);box-shadow:0 5px 18px #283b2d0b;animation:arcade-card-enter .45s cubic-bezier(.2,.8,.2,1) both;transition:border-color .2s,transform .2s,box-shadow .2s,background .2s}
+.arcade-card:nth-child(3n+2){animation-delay:45ms}.arcade-card:nth-child(3n){animation-delay:90ms}
+.arcade-card:hover,.arcade-card:focus-visible{border-color:#c5d5c6;background:#fff;transform:translateY(-4px);box-shadow:0 14px 30px #283b2d16;outline:none}
+.arcade-card:active{transform:translateY(-1px) scale(.99)}
+.arcade-art{position:relative;overflow:hidden;box-shadow:0 5px 12px #24372d12}
+.arcade-art:after{position:absolute;inset:-60% -80%;content:"";background:linear-gradient(115deg,transparent 42%,#ffffff70 50%,transparent 58%);transform:translateX(-70%);transition:transform .55s}
+.arcade-card:hover .arcade-art:after{transform:translateX(70%)}
+.arcade-arrow{width:27px;height:27px;display:grid;place-items:center;border-radius:50%;background:#eef1e8;color:#55725c;transition:transform .2s,background .2s,color .2s}
+.arcade-card:hover .arcade-arrow{transform:translate(2px,-2px);background:#315f43;color:#fff}
+.daily-feature{position:relative;isolation:isolate;overflow:hidden;min-height:162px;border:1px solid #ffffff24;border-radius:22px;background:radial-gradient(ellipse at 86% 20%,#f0a6bc40,transparent 36%),linear-gradient(120deg,#1d3f32,#2f6650 57%,#765080);box-shadow:0 17px 38px #243b2c26;animation:arcade-enter .52s cubic-bezier(.2,.8,.2,1) both}
+.daily-feature:after{position:absolute;z-index:-1;right:-58px;bottom:-105px;width:240px;height:240px;border:1px solid #ffffff22;border-radius:50%;content:"";box-shadow:0 0 0 22px #ffffff08,0 0 0 46px #ffffff06;animation:arcade-orbit 12s linear infinite}
+.daily-open{border-radius:11px;box-shadow:0 7px 18px #161f1738;transition:transform .18s,box-shadow .18s}
+.daily-open:hover{transform:translateY(-2px);box-shadow:0 11px 22px #161f1745}
+.arcade-section-title{margin-top:24px}
+.game-result{border-radius:16px;box-shadow:0 10px 24px #283b2d0d;animation:arcade-enter .3s ease both}
+.connect-board,.sudoku-board,.memory-board,.word-chain-board{animation:arcade-board-enter .35s ease both}
+.memory-card{transform-style:preserve-3d;transition:transform .24s cubic-bezier(.2,.8,.2,1),background .24s,border-color .24s,box-shadow .24s}
+.memory-card:hover{transform:translateY(-3px) rotate(-1deg);box-shadow:0 8px 18px #25382d18}
+.memory-card.revealed{animation:memory-card-reveal .28s cubic-bezier(.2,.8,.2,1) both}
+.memory-card.matched{box-shadow:0 0 0 3px #dcebd7,0 8px 18px #397a3b18}
+.connect-hole{transition:background-color .2s,box-shadow .2s,transform .2s}
+.connect-column:hover .connect-hole:not(.disc-p1):not(.disc-p2){background:#e8f1f8}
+.sudoku-cell{transition:background-color .14s,color .14s,transform .14s}
+.sudoku-cell.selected{box-shadow:inset 0 0 0 2px #4f8d62}
+.arcade-back{display:inline-flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid #e5e8df;border-radius:999px;background:#fffefa;transition:transform .18s,color .18s,border-color .18s}
+.arcade-back:hover{transform:translateX(-2px);border-color:#bacdbb;color:#315d40}
+@keyframes arcade-enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes arcade-card-enter{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes arcade-board-enter{from{opacity:.6;transform:translateY(5px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes arcade-orbit{to{transform:rotate(360deg)}}
+@keyframes memory-card-reveal{from{transform:rotateY(18deg) scale(.96)}to{transform:rotateY(0) scale(1)}}
+@media(max-width:760px){.arcade-discovery{grid-template-columns:1fr;gap:9px}.arcade-filter-row{flex-wrap:nowrap;overflow-x:auto;padding:2px 1px 5px;scrollbar-width:none}.arcade-filter-row::-webkit-scrollbar{display:none}.arcade-filter-row button{flex:none}.arcade-filter-row [data-arcade-count]{margin-left:auto}.daily-feature{min-height:174px}.arcade-card{min-height:100px}}
+@media(prefers-reduced-motion:reduce){.arcade-page,.arcade-card,.daily-feature,.game-result,.connect-board,.sudoku-board,.memory-board,.word-chain-board,.memory-card,.daily-feature:after{animation:none!important;transition:none!important}}
