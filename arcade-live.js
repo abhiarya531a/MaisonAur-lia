@@ -138,7 +138,7 @@ document.addEventListener('pointerup',async event=>{if(!liveSkribblPointer||even
 async function startNewLiveSessionWithPlayers(row){
  const previous=gamePlayers(row),host=authUser.id,others=previous.filter(id=>id!==host),limit=gamePlayerLimit(row.game_type);
  if(!others.length){toast('Invite a friend before starting a rematch');return}
- const players=[host,...others].slice(0,limit),initial=makeInitialGameState(row.game_type,host,players[1]);initial.players=players;initial.invited_players=players.slice(1);
+ const players=[host,...others].slice(0,limit),initial=makeInitialGameState(row.game_type,host,players[1]);initial.players=row.game_type==='snake'?[host]:players;initial.invited_players=players.slice(1);
  const {data,error}=await sb.from('game_sessions').insert({player_a:host,player_b:players[1],game_type:row.game_type,state:initial,status:'waiting'}).select('*').single();
  if(error){toast(error.message);return}
  const participants=players.map((id,index)=>({game_id:data.id,user_id:id,invited_by:host,status:index===0?'joined':'invited'}));
