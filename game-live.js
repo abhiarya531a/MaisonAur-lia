@@ -78,7 +78,7 @@ async function startLiveGame(kind,partnerId){
  if(findError){toast(findError.message);return}if(existing?.length){const reusable=existing.find(row=>!row.state?.room_leave&&(row.state?.players||[row.player_a,row.player_b]).includes(authUser.id)&&(row.state?.players||[row.player_a,row.player_b]).includes(partnerId));if(reusable){liveGameRow=reusable;watchLiveGame(liveGameRow.id);renderLiveGame();return}}
  const initial=makeInitialGameState(kind,authUser.id,partnerId);
  const {data,error}=await sb.from('game_sessions').insert({player_a:authUser.id,player_b:partnerId,game_type:kind,state:initial,status:'waiting'}).select('*').single();if(error){toast(error.message);return}liveGameRow=data;
- const {error:participantError}=await sb.from('game_participants').insert([{game_id:data.id,user_id:authUser.id,invited_by:authUser.id,status:'joined'},{game_id:data.id,user_id:partnerId,invited_by:authUser.id,status:'invited'}]);if(participantError){toast(participantError.message);return}
+ const {error:participantError}=await sb.from('game_participants').insert([{game_id:data.id,user_id:authUser.id,invited_by:authUser.id,status:'joined'},{game_id:data.id,user_id:partnerId,invited_by:authUser.id,status:'invited'}]);if(participantError){toast(participantError.message);return}notifyAndroidPush('game_invite',data.id);
  watchLiveGame(data.id);renderLiveGame();
 }
 function subscribeLiveGames(){
@@ -88,8 +88,9 @@ function subscribeLiveGames(){
   const visiblePlayers=[...(row.state?.players||[]),...(row.state?.invited_players||[])];if(![row.player_a,row.player_b].includes(authUser.id)&&!visiblePlayers.includes(authUser.id)&&row.state?.room_leave?.user_id!==authUser.id)return;
   if(payload.eventType==='INSERT'&&row.player_b===authUser.id&&row.status==='waiting'&&row.id!==liveGameRow?.id){liveGameRow=row;toast(`${person(row.player_a).display_name} invited you to a game`);renderLiveGame();return}
   if(row.id===liveGameRow?.id){liveGameRow=row;renderLiveGame()}
- }).subscribe();
+ }).subscribe();loadPendingLiveGameInvite();
 }
+async function loadPendingLiveGameInvite(){if(!sb||!authUser||liveGameRow)return;const {data:joined,error:joinedError}=await sb.from('game_participants').select('game_id').eq('user_id',authUser.id).eq('status','joined').order('created_at',{ascending:false}).limit(10);if(joinedError)console.warn('Could not restore active game rooms',joinedError.message);for(const member of joined||[]){const {data,error:gameError}=await sb.from('game_sessions').select('*').eq('id',member.game_id).in('status',['waiting','active']).maybeSingle();if(gameError){console.warn('Could not restore active game room',gameError.message);continue}if(data){liveGameRow=data;renderLiveGame();return}}const {data:invites,error}=await sb.from('game_participants').select('game_id').eq('user_id',authUser.id).eq('status','invited').limit(5);if(error){console.warn('Could not load pending game invitations',error.message);return}for(const invite of invites||[]){const {data,error:inviteError}=await sb.from('game_sessions').select('*').eq('id',invite.game_id).maybeSingle();if(inviteError){console.warn('Could not open invited game',inviteError.message);continue}if(data&&data.status!=='finished'){liveGameRow=data;renderLiveGame();toast('You have a game invitation');return}}}
 function watchLiveGame(id){if(id&&sb)fetchLiveGame(id,false)}
 async function fetchLiveGame(id,show=true){if(!sb||!id)return;const {data,error}=await sb.from('game_sessions').select('*').eq('id',id).maybeSingle();if(error||!data)return;liveGameRow=data;if(show||document.querySelector('.modal .live-game-body'))renderLiveGame()}
 function renderLiveGame(){
