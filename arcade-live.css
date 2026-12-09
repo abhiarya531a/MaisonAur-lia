@@ -1,5 +1,16 @@
 .live-arcade-invite{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 18px;padding:16px 18px;border:1px solid #e3e5dc;border-radius:14px;background:#f5f6f0}
 .live-arcade-invite>div{display:grid;gap:4px}.live-arcade-invite small{color:#788077;font-size:11px}
+.arcade-art.game-art{overflow:hidden;padding:7px;box-shadow:inset 0 0 0 1px #ffffff80}
+.game-art svg{display:block;width:100%;height:100%;filter:drop-shadow(0 2px 2px #25324a20)}
+.game-art-connect{background:linear-gradient(145deg,#d9efff,#c7d9ff)}
+.game-art-guess{background:linear-gradient(145deg,#fff1bc,#ffd4b5)}
+.game-art-memory{background:linear-gradient(145deg,#ffe0eb,#d3f6e8)}
+.game-art-uno{background:linear-gradient(145deg,#ffe57a,#ffad69)}
+.game-art-carrom{background:linear-gradient(145deg,#f8d59b,#f4a982)}
+.game-art-skribbl{background:linear-gradient(145deg,#b9f1e4,#b9dcff)}
+.game-art-mostlikely{background:linear-gradient(145deg,#e6d5ff,#cbdcff)}
+.game-art-truth{background:linear-gradient(145deg,#ffcbd8,#d9caff)}
+.game-art-tictactoe{background:linear-gradient(145deg,#c8edff,#d8d1ff)}
 .arcade-invite{align-items:start}.live-arcade-choice{grid-column:1/-1;display:flex!important;flex-wrap:wrap;gap:6px!important;margin:3px 0 0 47px}
 .live-arcade-choice button{padding:7px 9px;font-size:10px}
 .live-connect-board{display:grid;grid-template-columns:repeat(7,minmax(34px,1fr));gap:5px;max-width:490px;margin:15px auto;padding:10px;border-radius:15px;background:#3885c6}
