@@ -1,0 +1,25 @@
+:root{--text:#20362b;--muted:#748077;--line:#e5e2d8;--panel:#fffefa;--panel2:#f1f2eb;--green:#28694c;--purple:#ae674f;--pink:#d99a79;--bg:#f5f3ed}
+body{background:radial-gradient(ellipse at 50% -24%,#e8e3d6 0,transparent 50%),var(--bg);color:var(--text)}
+.layout{border:1px solid #e8e4da;border-radius:26px;overflow:clip;background:#fbfaf6;box-shadow:0 28px 90px #28382d18}
+.sidebar{background:linear-gradient(165deg,#2b4539,#1d3329 78%);box-shadow:inset -1px 0 #ffffff12}
+.brand-mark{box-shadow:0 8px 22px #e3856245}.nav button{transition:background .2s ease,color .2s ease,transform .2s ease}.nav button:hover{transform:translateX(2px)}.nav button.active{background:linear-gradient(100deg,#ffffff19,#ffffff09);box-shadow:inset 3px 0 #e9bd85}
+.people,.chat-area,.view{background-color:#fbfaf6}.people{border-right:1px solid #eeece5}.chat-header{background:#fbfaf6eF;backdrop-filter:blur(16px)}.chat-row{transition:background .2s ease,transform .2s ease,box-shadow .2s ease}.chat-row:hover{transform:translateY(-1px)}.chat-row.selected{outline:1px solid #d8dfd2;background:#f0f3ed}
+.message.out .bubble{background:linear-gradient(135deg,#356f52,#285b44);box-shadow:0 5px 14px #285b4419}.message.in .bubble{background:#eeefe9;color:#273a30}
+.composer{background:#fbfaf6ef;backdrop-filter:blur(16px)}.composer input{border-radius:999px;background:#fffefa;box-shadow:0 3px 12px #27382c08}.send{border-radius:999px;background:linear-gradient(130deg,#397957,#286348);color:#fff}
+.profile-hero-card,.profile-editor,.profile-photo-editor,.profile-account-row,.card,.panel,.stat,.person-card,.groups-page .group-card{box-shadow:0 12px 34px #2b3c2d0a}
+.profile-hero-card,.profile-editor,.profile-photo-editor,.profile-account-row,.card,.panel,.stat{border-color:#e8e5dc}
+.profile-hero-art{box-shadow:inset 0 1px #ffffff45,0 18px 38px #43534220}
+.primary,.send{box-shadow:0 8px 20px #2f725322;transition:transform .18s ease,box-shadow .18s ease}.primary:hover,.send:hover{transform:translateY(-1px);box-shadow:0 12px 26px #2f72532e}
+.secondary,.icon-btn{transition:transform .18s ease,background .18s ease,border-color .18s ease}.secondary:hover,.icon-btn:hover{transform:translateY(-1px)}
+.modal-backdrop{background:#12231c78;backdrop-filter:blur(8px)}.modal{border-color:#e9e5dc;box-shadow:0 30px 90px #16271f42}
+.view-sub,.sidebar .hint{display:none}
+.game-live-pill,.arcade-copy em,.modal:has(.live-game-body)>.eyebrow,.game-launch-panel>.eyebrow,.game-launch-panel .game-launch-note,.live-arcade-invite small,.live-sync-badge,.live-sync-label{display:none!important}
+.view-grid{gap:17px}.card,.panel,.stat,.person-card,.groups-page .group-card{border-radius:20px}.view h1{letter-spacing:-.04em}.section-heading{letter-spacing:-.025em}
+.modal{border-radius:24px}.modal-close{border-radius:50%;transition:background .18s ease}.modal-close:hover{background:#e9eee8}
+.auth-wrap{background:radial-gradient(ellipse at 18% 30%,#e7e6dc,transparent 43%),#f7f5ef}.auth-art{background:radial-gradient(ellipse at 50% 40%,#456251 0,#2d4638 48%,#1c3027 85%)}.auth-box{color:var(--text)}.auth-form .field input,.auth-form input{color:var(--text);background:#fffefa;border-color:#e7e4dc;border-radius:14px}
+#app{animation:app-enter .45s ease both}@keyframes app-enter{from{opacity:.7;transform:translateY(5px)}to{opacity:1;transform:none}}
+#site-announcement-banner{backdrop-filter:blur(16px)}
+.auth-legal-links,.profile-legal-links{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:11px}.auth-legal-links{margin-top:18px}.profile-legal-links{justify-content:flex-start;padding:12px 0;border-top:1px solid var(--line)}.auth-legal-links a,.profile-legal-links a{color:var(--green);font-weight:600;text-decoration:none}.auth-legal-links a:hover,.profile-legal-links a:hover{text-decoration:underline}
+.auth-legal-consent{display:flex;align-items:flex-start;gap:9px;margin:8px 0;color:#626e64;font-size:11px;line-height:1.5}.auth-legal-consent input{accent-color:var(--green);margin-top:3px}.auth-legal-consent a{color:var(--green);font-weight:700;text-decoration:none}
+@media(max-width:700px){.layout{border:0;border-radius:0;box-shadow:none}.sidebar{box-shadow:none}.view-sub{display:none}.profile-hero-card,.profile-editor,.profile-photo-editor,.profile-account-row{box-shadow:0 8px 22px #2b3c2d0a}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
