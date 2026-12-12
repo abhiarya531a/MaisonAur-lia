@@ -13,6 +13,31 @@
   let pendingSearchMessageId = '';
   let pendingSearchGroupMessageId = '';
   let searchFilters = { sender: '', from: '', to: '', kind: 'all' };
+  let searchResultsCursor = null;
+  let searchResultsLoading = false;
+  let searchResultsRequest = 0;
+  let savedMessagesRows = [];
+  let savedMessagesCursor = null;
+  let savedMessagesHasMore = false;
+  let savedMessagesLoading = false;
+  let savedMessagesError = '';
+  let savedMessagesRequest = 0;
+  const savedMessageKeys = new Set();
+  let savedFlagsSignature = '';
+  let savedFlagsRequest = 0;
+
+  const navBeforeSavedMessages = window.nav;
+  if (typeof navBeforeSavedMessages === 'function') window.nav = function (key, icon, label, count) {
+    const item = navBeforeSavedMessages(key, icon, label, count);
+    return key === 'chats' ? `${item}${navBeforeSavedMessages('saved', '☆', 'Saved')}` : item;
+  };
+
+  const renderPageBeforeSavedMessages = window.renderPage;
+  if (typeof renderPageBeforeSavedMessages === 'function') window.renderPage = function (...args) {
+    return page === 'saved'
+      ? `<main class="view">${savedMessagesPageMarkup()}</main>`
+      : renderPageBeforeSavedMessages.apply(this, args);
+  };
 
   async function loadPrivacy() {
     if (!sb || !authUser?.id || privacyLoadedFor === authUser.id) return;
@@ -186,6 +211,39 @@
   }
 
   document.addEventListener('click', async event => {
+    const savedNav = event.target.closest('[data-page="saved"]');
+    if (savedNav) {
+      event.preventDefault(); event.stopImmediatePropagation();
+      if (!authUser?.id) { toast('Sign in to use Saved messages.'); return; }
+      page = 'saved'; savedMessagesError = ''; render(); loadSavedMessages();
+      return;
+    }
+    const savedMore = event.target.closest('[data-saved-more]');
+    if (savedMore) { event.preventDefault(); event.stopImmediatePropagation(); loadSavedMessages(true); return; }
+    const savedRefresh = event.target.closest('[data-saved-refresh]');
+    if (savedRefresh) { event.preventDefault(); event.stopImmediatePropagation(); loadSavedMessages(); return; }
+    const removeSaved = event.target.closest('[data-remove-saved]');
+    if (removeSaved) {
+      event.preventDefault(); event.stopImmediatePropagation();
+      try {
+        const { error } = await sb.rpc('remove_saved_message', {
+          p_message_id: removeSaved.dataset.removeSaved,
+          p_conversation_type: removeSaved.dataset.removeSavedType,
+        });
+        if (error) { toast(error.message || 'Could not remove this saved message.'); return; }
+        savedMessageKeys.delete(`${removeSaved.dataset.removeSavedType}:${removeSaved.dataset.removeSaved}`);
+        savedMessagesRows = savedMessagesRows.filter(row =>
+          !(row.id === removeSaved.dataset.removeSaved && row.conversation_type === removeSaved.dataset.removeSavedType));
+        render(); toast('Removed from Saved.');
+      } catch (error) { toast(error.message || 'Could not remove this saved message.'); }
+      return;
+    }
+    const saveMessage = event.target.closest('[data-save-message]');
+    if (saveMessage) {
+      event.preventDefault(); event.stopImmediatePropagation();
+      saveChatMessage(saveMessage.dataset.saveMessage, saveMessage.dataset.saveType || 'dm');
+      return;
+    }
     const revoke = event.target.closest('[data-revoke-device]');
     if (revoke) {
       const { error } = await sb.rpc('revoke_device_session', { p_device_session_id: revoke.dataset.revokeDevice });
@@ -423,24 +481,46 @@
   });
   groupObserver.observe(document.body,{childList:true,subtree:true});
 
-  async function globalMessageSearch(query) {
+  async function globalMessageSearch(query, append = false) {
     if (!authUser?.id) return;
-    const old = document.querySelector('[data-product-search]'); old?.remove();
-    const panel = document.createElement('div'); panel.dataset.productSearch=''; panel.className='product-search-results'; panel.innerHTML='<div class="field-note">Searching messages…</div>';
-    document.querySelector('.people-head')?.append(panel); if (!panel.isConnected) return;
-    const safeQuery = query.replace(/[%_,().]/g,' ').trim();
+    const safeQuery = query.trim().slice(0,100);
+    if (safeQuery.length < 2 || (append && searchResultsLoading)) return;
+    let panel = document.querySelector('[data-product-search]');
+    if (!append) {
+      document.querySelector('[data-product-search]')?.remove();
+      panel = document.createElement('div'); panel.dataset.productSearch=''; panel.className='product-search-results';
+      document.querySelector('.people-head')?.append(panel); if (!panel.isConnected) return;
+      searchResultsCursor = null;
+    } else if (!panel?.isConnected || !searchResultsCursor) return;
     const senderMap=new Map((state.people||[]).map(p=>[p.id,p]));
     for(const group of groups||[])for(const member of group.members||[])if(!senderMap.has(member.id))senderMap.set(member.id,member);
     const senderOptions = `<option value="">Anyone</option><option value="${escHtml(authUser.id)}" ${searchFilters.sender===authUser.id?'selected':''}>You</option>${[...senderMap.values()].map(p=>`<option value="${escHtml(p.id)}" ${searchFilters.sender===p.id?'selected':''}>${escHtml(p.display_name)}</option>`).join('')}`;
-    panel.innerHTML=`<div class="product-search-filters"><select data-search-sender aria-label="Filter by sender">${senderOptions}</select><input type="date" data-search-from aria-label="From date" value="${escHtml(searchFilters.from)}"/><input type="date" data-search-to aria-label="To date" value="${escHtml(searchFilters.to)}"/><select data-search-kind aria-label="Message type"><option value="all" ${searchFilters.kind==='all'?'selected':''}>All messages</option><option value="media" ${searchFilters.kind==='media'?'selected':''}>Media &amp; files</option><option value="file" ${searchFilters.kind==='file'?'selected':''}>Files only</option><option value="link" ${searchFilters.kind==='link'?'selected':''}>Links</option></select></div><div class="field-note">Searching…</div>`;
-    const runFilters=()=>{searchFilters={sender:panel.querySelector('[data-search-sender]').value,from:panel.querySelector('[data-search-from]').value,to:panel.querySelector('[data-search-to]').value,kind:panel.querySelector('[data-search-kind]').value};globalMessageSearch(query)};
-    panel.querySelectorAll('.product-search-filters select,.product-search-filters input').forEach(input=>input.addEventListener('change',runFilters));
+    if (!append) {
+      panel.innerHTML=`<div class="product-search-filters"><select data-search-sender aria-label="Filter by sender">${senderOptions}</select><input type="date" data-search-from aria-label="From date" value="${escHtml(searchFilters.from)}"/><input type="date" data-search-to aria-label="To date" value="${escHtml(searchFilters.to)}"/><select data-search-kind aria-label="Message type"><option value="all" ${searchFilters.kind==='all'?'selected':''}>All messages</option><option value="media" ${searchFilters.kind==='media'?'selected':''}>Media &amp; files</option><option value="file" ${searchFilters.kind==='file'?'selected':''}>Files only</option><option value="link" ${searchFilters.kind==='link'?'selected':''}>Links</option></select></div><div data-search-results></div><div class="field-note" data-search-status>Searching…</div>`;
+      const runFilters=()=>{searchFilters={sender:panel.querySelector('[data-search-sender]').value,from:panel.querySelector('[data-search-from]').value,to:panel.querySelector('[data-search-to]').value,kind:panel.querySelector('[data-search-kind]').value};globalMessageSearch(safeQuery)};
+      panel.querySelectorAll('.product-search-filters select,.product-search-filters input').forEach(input=>input.addEventListener('change',runFilters));
+    }
+    const requestId=++searchResultsRequest;
+    searchResultsLoading=true;
+    const status=panel.querySelector('[data-search-status]');
+    if(status)status.textContent=append?'Loading more…':'Searching…';
     const from=searchFilters.from?new Date(`${searchFilters.from}T00:00:00`).toISOString():null;
     const to=searchFilters.to?new Date(`${searchFilters.to}T23:59:59.999`).toISOString():null;
-    const {data,error}=await sb.rpc('search_all_messages',{p_query:safeQuery,p_sender:searchFilters.sender||null,p_from:from,p_to:to,p_kind:searchFilters.kind,p_limit:75});
-    if (!panel.isConnected) return;
-    if (error) { panel.querySelector('.field-note').textContent='Message search is temporarily unavailable. Apply the latest product-features.sql migration and try again.'; return; }
-    const results=(data||[]).map(row=>{
+    const cursor=append?searchResultsCursor:null;
+    let data,error;
+    try {
+      ({data,error}=await sb.rpc('search_all_messages',{p_query:safeQuery,p_sender:searchFilters.sender||null,p_from:from,p_to:to,p_kind:searchFilters.kind,p_limit:31,p_before_at:cursor?.created_at||null,p_before_type:cursor?.conversation_type||null,p_before_id:cursor?.id||null}));
+    } catch (requestError) {
+      if(requestId===searchResultsRequest)searchResultsLoading=false;
+      if(requestId===searchResultsRequest&&panel.isConnected)panel.querySelector('[data-search-status]').textContent='Message search is temporarily unavailable.';
+      return;
+    }
+    if(requestId===searchResultsRequest)searchResultsLoading=false;
+    if (requestId!==searchResultsRequest||!panel.isConnected) return;
+    if (error) { if(status)status.textContent='Message search is temporarily unavailable. Apply the P2 search migration and try again.'; return; }
+    const pageRows=data||[],hasMore=pageRows.length>30,visibleRows=pageRows.slice(0,30);
+    searchResultsCursor=visibleRows.at(-1)||cursor;
+    const results=visibleRows.map(row=>{
       const peer=row.conversation_type==='dm'?(row.sender_id===authUser.id?row.conversation_id:row.sender_id):'';
       const group=(groups||[]).find(g=>g.id===row.conversation_id);
       const title=row.conversation_type==='group'?`${group?.name||'Group'} · ${person(row.sender_id)?.display_name||'Member'}`:person(peer)?.display_name||'Conversation';
@@ -448,9 +528,158 @@
       const subtitle=row.attachment_name?`${preview} · ${row.attachment_type||'file'}`:preview;
       return `<button data-product-search-result data-conversation-type="${escHtml(row.conversation_type)}" ${peer?`data-peer="${escHtml(peer)}"`:''} ${group?`data-group="${escHtml(row.conversation_id)}"`:''} data-message-id="${escHtml(row.id)}"><b>${escHtml(title)}</b><span>${escHtml(subtitle)}</span><time>${new Date(row.created_at).toLocaleString()}</time></button>`;
     });
-    panel.innerHTML=panel.querySelector('.product-search-filters').outerHTML+(results.join('')||'<div class="field-note">No matching messages.</div>');
-    panel.querySelectorAll('.product-search-filters select,.product-search-filters input').forEach(input=>input.addEventListener('change',runFilters));
+    const resultsElement=panel.querySelector('[data-search-results]');
+    if(!append)resultsElement.replaceChildren();
+    if(results.length)resultsElement.insertAdjacentHTML('beforeend',results.join(''));
+    panel.querySelector('[data-search-more]')?.remove();
+    if(hasMore){const more=document.createElement('button');more.type='button';more.dataset.searchMore='';more.className='secondary product-search-more';more.textContent='Load more';more.onclick=()=>globalMessageSearch(safeQuery,true);panel.append(more)}
+    if(status)status.textContent=resultsElement.childElementCount?(hasMore?'Showing 30 results · load more to continue':'End of results'):append?'No more matching messages.':'No matching messages.';
   }
+
+  function savedMessagesPageMarkup() {
+    const rows = savedMessagesRows.map(row => {
+      const peer = row.conversation_type === 'dm'
+        ? (row.sender_id === authUser.id ? row.conversation_id : row.sender_id)
+        : '';
+      const group = row.conversation_type === 'group' ? (groups || []).find(item => item.id === row.conversation_id) : null;
+      const title = row.conversation_type === 'group'
+        ? `${group?.name || 'Group'} · ${person(row.sender_id)?.display_name || 'Member'}`
+        : person(peer)?.display_name || 'Conversation';
+      const preview = row.attachment_name ? `Attachment · ${row.attachment_name}` : row.body || 'Shared attachment';
+      return `<article class="saved-message-row"><button class="saved-message-open" data-product-search-result data-conversation-type="${escHtml(row.conversation_type)}" ${peer ? `data-peer="${escHtml(peer)}"` : ''} ${group ? `data-group="${escHtml(row.conversation_id)}"` : ''} data-message-id="${escHtml(row.id)}"><b>${escHtml(title)}</b><span>${escHtml(preview)}</span><time>Saved ${escHtml(new Date(row.saved_at).toLocaleString())}</time></button><button type="button" class="saved-message-remove" data-remove-saved="${escHtml(row.id)}" data-remove-saved-type="${escHtml(row.conversation_type)}" aria-label="Remove saved message">Remove</button></article>`;
+    }).join('');
+    return `<section class="saved-messages-page"><header><div><div class="eyebrow">PERSONAL</div><h1>Saved messages</h1></div><button type="button" class="secondary" data-saved-refresh>Refresh</button></header><div class="saved-message-list">${rows || (savedMessagesLoading ? '<div class="field-note">Loading…</div>' : savedMessagesError ? `<div class="field-note">${escHtml(savedMessagesError)}</div>` : '<div class="empty">No saved messages yet.</div>')}</div>${savedMessagesError && rows ? `<div class="field-note">${escHtml(savedMessagesError)}</div>` : ''}${savedMessagesLoading && rows ? '<div class="field-note">Loading…</div>' : ''}${savedMessagesHasMore ? '<button type="button" class="secondary saved-message-more" data-saved-more>Load more</button>' : ''}</section>`;
+  }
+
+  async function loadSavedMessages(append = false) {
+    if (!authUser?.id || savedMessagesLoading) return;
+    if (!append) {
+      savedMessagesRows = [];
+      savedMessagesCursor = null;
+      savedMessagesHasMore = false;
+    } else if (!savedMessagesCursor) return;
+    const requestId = ++savedMessagesRequest;
+    savedMessagesLoading = true;
+    savedMessagesError = '';
+    if (page === 'saved') render();
+    const cursor = append ? savedMessagesCursor : null;
+    try {
+      const { data, error } = await sb.rpc('list_saved_messages', {
+        p_limit: 31,
+        p_before_at: cursor?.saved_at || null,
+        p_before_type: cursor?.conversation_type || null,
+        p_before_id: cursor?.id || null,
+      });
+      if (requestId !== savedMessagesRequest) return;
+      if (error) throw error;
+      const rows = data || [];
+      const visibleRows = rows.slice(0, 30);
+      savedMessagesRows = append ? [...savedMessagesRows, ...visibleRows] : visibleRows;
+      savedMessagesCursor = visibleRows.at(-1) || cursor;
+      savedMessagesHasMore = rows.length > 30;
+    } catch (error) {
+      if (requestId === savedMessagesRequest) savedMessagesError = error.message || 'Could not load saved messages.';
+    } finally {
+      if (requestId === savedMessagesRequest) {
+        savedMessagesLoading = false;
+        if (page === 'saved') render();
+      }
+    }
+  }
+
+  async function saveChatMessage(messageId, conversationType) {
+    try {
+      const { data, error } = await sb.rpc('save_chat_message', {
+        p_message_id: messageId,
+        p_conversation_type: conversationType,
+      });
+      if (error) { toast(error.message || 'Could not save this message.'); return; }
+      if (data) savedMessageKeys.add(`${conversationType}:${messageId}`);
+      document.querySelectorAll('[data-save-message]').forEach(button => {
+        if (button.dataset.saveMessage !== messageId || button.dataset.saveType !== conversationType) return;
+        button.textContent = data ? (conversationType === 'dm' ? '★' : '★ Saved privately') : (conversationType === 'dm' ? '★' : 'Already saved');
+        button.title = data ? 'Saved privately' : 'Already saved';
+        button.disabled = true;
+      });
+      toast(data ? 'Saved privately.' : 'This message is already saved.');
+    } catch (error) {
+      toast(error.message || 'Could not save this message.');
+    }
+  }
+
+  async function syncSavedMessageButtons() {
+    if (!authUser?.id || !sb) return;
+    const type = page === 'groups' && activeGroup ? 'group' : page === 'chats' && state.active ? 'dm' : '';
+    const messages = type === 'group'
+      ? (groupMessages || []).filter(message => !message._hidden && !message.deleted_at)
+      : type === 'dm'
+        ? (state.chats.find(chat => chat.id === state.active)?.messages || []).filter(message => !message[9] && (!(state.messageSearch || '') || (message[1] || '').toLowerCase().includes(state.messageSearch.toLowerCase())))
+        : [];
+    const ids = messages.map(message => type === 'group' ? message.id : message[3]).filter(Boolean);
+    if (!type || !ids.length) return;
+    if (type === 'dm') {
+      const visible = (state.chats.find(chat => chat.id === state.active)?.messages || []).filter(message => !message[9] && (!(state.messageSearch || '') || (message[1] || '').toLowerCase().includes(state.messageSearch.toLowerCase())));
+      document.querySelectorAll('.message-tools').forEach((tools,index) => {
+        const id = visible[index]?.[3];
+        if (!id) return;
+        if (!tools.querySelector('[data-save-message]')) tools.insertAdjacentHTML('beforeend',`<button data-save-message="${escHtml(id)}" data-save-type="dm" title="Save privately">☆</button>`);
+        const button = tools.querySelector('[data-save-message]'), saved = savedMessageKeys.has(`dm:${id}`);
+        button.textContent = saved ? '★' : '☆'; button.title = saved ? 'Saved privately' : 'Save privately'; button.disabled = saved;
+      });
+    }
+    const signature = `${type}:${ids.join(',')}`;
+    if (signature === savedFlagsSignature) return;
+    const requestId = ++savedFlagsRequest;
+    savedFlagsSignature = signature;
+    const { data, error } = await sb.from('saved_messages').select('message_id').eq('owner_id',authUser.id).eq('conversation_type',type).in('message_id',ids);
+    if (error) {
+      if (requestId === savedFlagsRequest) savedFlagsSignature = '';
+      console.warn('Could not load saved-message marks:', error.message);
+      return;
+    }
+    if (requestId !== savedFlagsRequest) return;
+    for (const id of ids) savedMessageKeys.delete(`${type}:${id}`);
+    for (const row of data || []) savedMessageKeys.add(`${type}:${row.message_id}`);
+    if (type === 'dm') {
+      const visible = (state.chats.find(chat => chat.id === state.active)?.messages || []).filter(message => !message[9] && (!(state.messageSearch || '') || (message[1] || '').toLowerCase().includes(state.messageSearch.toLowerCase())));
+      document.querySelectorAll('.message-tools').forEach((tools,index) => {
+        const message = visible[index], id = message?.[3];
+        if (!id) return;
+        if (!tools.querySelector('[data-save-message]')) tools.insertAdjacentHTML('beforeend',`<button data-save-message="${escHtml(id)}" data-save-type="dm" title="Save privately">☆</button>`);
+        const button = tools.querySelector('[data-save-message]');
+        const saved = savedMessageKeys.has(`dm:${id}`);
+        button.textContent = saved ? '★' : '☆'; button.title = saved ? 'Saved privately' : 'Save privately'; button.disabled = saved;
+      });
+    } else {
+      document.querySelectorAll('[data-group-message-menu]').forEach(menu => {
+        const id = menu.dataset.groupMessageMenu;
+        const message = (groupMessages || []).find(item => item.id === id);
+        if (!id || !message || message.deleted_at) return;
+        if (!menu.querySelector('[data-save-message]')) menu.insertAdjacentHTML('afterbegin',`<button type="button" data-save-message="${escHtml(id)}" data-save-type="group"><span>☆ Save privately</span></button>`);
+        const button = menu.querySelector('[data-save-message]'), saved = savedMessageKeys.has(`group:${id}`);
+        button.innerHTML = saved ? '<span>★ Saved privately</span>' : '<span>☆ Save privately</span>'; button.disabled = saved;
+      });
+    }
+  }
+
+  const applyDurableUiBeforeSavedMessages = window.applyDurableUi;
+  if (typeof applyDurableUiBeforeSavedMessages === 'function') window.applyDurableUi = function (...args) {
+    const result = applyDurableUiBeforeSavedMessages.apply(this,args);
+    if (page === 'groups' && activeGroup) {
+      document.querySelectorAll('[data-group-message-menu]').forEach(menu => {
+        const id = menu.dataset.groupMessageMenu, message = (groupMessages || []).find(item => item.id === id);
+        if (id && message && !message.deleted_at && !menu.querySelector('[data-save-message]')) {
+          menu.insertAdjacentHTML('afterbegin',`<button type="button" data-save-message="${escHtml(id)}" data-save-type="group"><span>☆ Save privately</span></button>`);
+        }
+      });
+    }
+    syncSavedMessageButtons();
+    return result;
+  };
+
+  const savedMessagesStyle = document.createElement('style');
+  savedMessagesStyle.textContent = `.saved-messages-page{width:min(820px,100%);margin:0 auto}.saved-messages-page>header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}.saved-message-list{display:grid;gap:10px}.saved-message-row{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid rgba(30,55,44,.1);border-radius:16px;background:var(--surface,#fff)}.saved-message-open{display:grid;flex:1;min-width:0;gap:5px;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}.saved-message-open span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#526157}.saved-message-open time{font-size:11px;color:#79837c}.saved-message-remove{border:0;border-radius:12px;padding:8px 10px;background:#f7eeee;color:#9a4036;cursor:pointer}.saved-message-more{display:block;margin:16px auto}.product-search-more{display:block;width:100%;margin-top:8px}.message-tools [data-save-message]{min-width:32px}`;
+  document.head.append(savedMessagesStyle);
 
   if(typeof openGroup==='function'){
     const openGroupBase=openGroup;
@@ -522,6 +751,7 @@
     if(event==='SIGNED_OUT'){
       messageRequestsChannel?.unsubscribe();messageRequestsChannel=null;storyChannel?.unsubscribe();storyChannel=null;
       messageRequests=[];messageRequestsLoadedAt=0;storyRows=[];storyLoadAt=0;pendingSearchMessageId='';pendingSearchGroupMessageId='';closeStoryViewer();
+      savedMessageKeys.clear();savedFlagsSignature='';savedMessagesRows=[];savedMessagesCursor=null;savedMessagesHasMore=false;savedMessagesError='';
     }
     if(session?.user)setTimeout(registerDevice,0);
   });
