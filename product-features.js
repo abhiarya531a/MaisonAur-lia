@@ -158,29 +158,38 @@
 
   async function loadDevices() {
     const root = document.querySelector('#product-device-list'); if (!root || !authUser?.id) return;
-    const { data, error } = await sb.from('device_sessions').select('id,device_key,device_name,platform,created_at,last_seen_at,revoked_at').eq('user_id',authUser.id).order('last_seen_at',{ascending:false}).limit(30);
+    const { data, error } = await sb.from('device_sessions').select('id,device_key,device_name,platform,created_at,last_seen_at,revoked_at,auth_session_id').eq('user_id',authUser.id).order('last_seen_at',{ascending:false}).limit(30);
     if (error) { root.innerHTML = '<span class="field-note">Device management is available after the database update is applied.</span>'; return; }
     const { data: alerts } = await sb.from('account_security_alerts').select('device_name,platform,created_at').eq('user_id',authUser.id).order('created_at',{ascending:false}).limit(5);
     const active = (data||[]).filter(row=>!row.revoked_at);
-    root.innerHTML = active.map(row=>`<div class="product-device-row"><span class="product-device-icon">${row.platform==='android'?'▣':'⌘'}</span><div><b>${escHtml(row.device_name)}${row.device_key===sessionDeviceId?' · This device':''}</b><small>${escHtml(row.platform)} · active ${new Date(row.last_seen_at).toLocaleString()}</small></div>${row.device_key!==sessionDeviceId?`<button class="secondary" data-revoke-device="${escHtml(row.id)}">Sign out</button>`:'<small>Current</small>'}</div>`).join('')||'<span class="field-note">No device sessions registered yet.</span>';
+    root.innerHTML = active.map(row=>`<div class="product-device-row"><span class="product-device-icon">${row.platform==='android'?'▣':'⌘'}</span><div><b>${escHtml(row.device_name)}${row.device_key===sessionDeviceId?' · This device':''}</b><small>${escHtml(row.platform)} · active ${new Date(row.last_seen_at).toLocaleString()}</small></div>${row.device_key===sessionDeviceId?'<small>Current</small>':row.auth_session_id?`<button class="secondary" data-revoke-device="${escHtml(row.id)}">Sign out</button>`:'<small>Update and reconnect to enable remote sign-out</small>'}</div>`).join('')||'<span class="field-note">No device sessions registered yet.</span>';
     if (alerts?.length) root.insertAdjacentHTML('beforeend',`<h3>Recent sign-ins</h3>${alerts.map(item=>`<div class="product-device-row"><span>↗</span><div><b>New sign-in · ${escHtml(item.device_name)}</b><small>${escHtml(item.platform)} · ${new Date(item.created_at).toLocaleString()}</small></div></div>`).join('')}`);
   }
 
   async function registerDevice() {
     if (!authUser?.id) return;
-    try { sessionDeviceId = localStorage.getItem('vibesync-device-key') || crypto.randomUUID(); localStorage.setItem('vibesync-device-key',sessionDeviceId); } catch { sessionDeviceId = crypto.randomUUID?.() || ''; }
+    try { sessionDeviceId = typeof webDeviceKey === 'function' ? webDeviceKey() : crypto.randomUUID(); } catch { sessionDeviceId = crypto.randomUUID?.() || ''; }
     if (!sessionDeviceId) return;
-    const ua = navigator.userAgent, platform = /Android/i.test(ua) ? 'android' : 'web', name = /Android/i.test(ua) ? 'Android device' : /iPhone|iPad/i.test(ua) ? 'Apple device' : /Windows/i.test(ua) ? 'Windows browser' : 'Web browser';
-    const { data: current } = await sb.from('device_sessions').select('id,revoked_at').eq('user_id',authUser.id).eq('device_key',sessionDeviceId).maybeSingle();
-    if (current?.revoked_at) { await sb.auth.signOut(); toast('This device was signed out from your account.'); return; }
-    await sb.from('device_sessions').upsert({user_id:authUser.id,device_key:sessionDeviceId,device_name:name,platform,last_seen_at:new Date().toISOString()},{onConflict:'user_id,device_key'});
+    const ua = navigator.userAgent, platform = /Android/i.test(ua) ? 'android' : /iPhone|iPad/i.test(ua) ? 'ios' : 'web', name = /Android/i.test(ua) ? 'Android device' : /iPhone|iPad/i.test(ua) ? 'Apple device' : /Windows/i.test(ua) ? 'Windows browser' : 'Web browser';
+    const { data: revoked, error } = await sb.rpc('register_device_session', { p_device_key: sessionDeviceId, p_device_name: name, p_platform: platform });
+    if (error) {
+      if (/DEVICE_SESSION_REVOKED|device has been signed out/i.test(error.message || '')) {
+        await sb.auth.signOut();
+        toast('This device was signed out from your account.');
+      } else console.warn('Could not register this device session:', error.message);
+      return;
+    }
+    if (revoked) {
+      await sb.auth.signOut();
+      toast('This device was signed out from your account.');
+    }
   }
 
   document.addEventListener('click', async event => {
     const revoke = event.target.closest('[data-revoke-device]');
     if (revoke) {
-      const { error } = await sb.from('device_sessions').update({revoked_at:new Date().toISOString()}).eq('id',revoke.dataset.revokeDevice).eq('user_id',authUser.id);
-      if (error) toast('Could not sign out that device.'); else loadDevices();
+      const { error } = await sb.rpc('revoke_device_session', { p_device_session_id: revoke.dataset.revokeDevice });
+      if (error) toast(error.message || 'Could not sign out that device.'); else loadDevices();
       return;
     }
     const result = event.target.closest('[data-product-search-result]');
