@@ -1,24 +1,61 @@
 let reactionChannel=null;
 const pendingAttachmentLinks=new Set();
+const protectedAttachmentObjectUrls=new Set();
+async function fetchProtectedAttachmentObjectUrl(messageId){
+ const {data,error}=await sb.auth.getSession();
+ if(error)throw error;
+ if(!data.session?.access_token)throw new Error('Sign in to view this attachment');
+ const response=await fetch(`${SUPABASE_URL}/functions/v1/expire-chat-attachments?message_id=${encodeURIComponent(messageId)}`,{
+  method:'GET',
+  headers:{Authorization:`Bearer ${data.session.access_token}`,apikey:SUPABASE_ANON_KEY}
+ });
+ if(!response.ok){
+  let detail='Could not open this attachment';
+  try{const payload=await response.json();detail=payload.error||detail}catch{}
+  throw new Error(detail);
+ }
+ const objectUrl=URL.createObjectURL(await response.blob());
+ protectedAttachmentObjectUrls.add(objectUrl);
+ return objectUrl;
+}
+function revokeProtectedAttachmentObjectUrl(url){
+ if(typeof url==='string'&&protectedAttachmentObjectUrls.delete(url))URL.revokeObjectURL(url);
+}
+window.clearProtectedAttachmentObjectUrls=()=>{
+ protectedAttachmentObjectUrls.forEach(url=>URL.revokeObjectURL(url));
+ protectedAttachmentObjectUrls.clear();
+};
+function formatChatTime(value){
+ const date=value instanceof Date?value:new Date(value||Date.now());
+ return Number.isNaN(date.getTime())?'':date.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+}
+function chatDateLabel(value){
+ const date=value instanceof Date?value:new Date(value||Date.now());
+ if(Number.isNaN(date.getTime()))return '';
+ const now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),now.getDate()),target=new Date(date.getFullYear(),date.getMonth(),date.getDate()),diff=Math.round((start-target)/86400000);
+ if(diff===0)return 'Today';
+ if(diff===1)return 'Yesterday';
+ if(diff>1&&diff<7)return date.toLocaleDateString(undefined,{weekday:'long'});
+ return date.toLocaleDateString(undefined,{month:'short',day:'numeric',year:date.getFullYear()!==now.getFullYear()?'numeric':undefined});
+}
+function chatDateKey(value){const date=new Date(value||Date.now());return Number.isNaN(date.getTime())?'':`${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`}
 function attachmentExpired(message){return !message[16]||new Date(message[16]).getTime()<=Date.now()||!!message[19]}
 function attachmentMediaMarkup(message){
  const url=message[17],name=esc(message[13]||'Shared file'),type=message[14]||'';
  if(!url)return '<span class="attachment-loading">Preparing secure file link…</span>';
  if(type.startsWith('image/'))return `<button type="button" class="chat-media-trigger chat-image-trigger" data-media-open data-media-type="image" data-media-url="${esc(url)}" data-media-name="${name}" aria-label="Open image ${name}"><img class="chat-attachment-image" src="${esc(url)}" alt="${name}" loading="lazy"></button><button type="button" class="attachment-download" data-attachment-download data-url="${esc(url)}" data-name="${name}">↓ Download image</button>`;
  if(type.startsWith('video/'))return `<button type="button" class="chat-media-trigger chat-video-trigger" data-media-open data-media-type="video" data-media-url="${esc(url)}" data-media-type-mime="${esc(type)}" data-media-name="${name}"><span class="chat-video-play" aria-hidden="true">▶</span><span><b>${name}</b><small>Open video player</small></span></button><button type="button" class="attachment-download" data-attachment-download data-url="${esc(url)}" data-name="${name}">↓ Download video</button>`;
- return `<a class="chat-attachment-file" href="${esc(url)}" target="_blank" rel="noopener" download="${name}"><span aria-hidden="true">↧</span><span><b>${name}</b><small>${esc(type||'File')} · ${formatAttachmentSize(message[15])}</small></span></a>`;
+ const extension=(String(message[13]||'').split('.').pop()||'FILE').slice(0,8).toUpperCase();
+ return `<a class="chat-attachment-file" href="${esc(url)}" target="_blank" rel="noopener" download="${name}"><span class="chat-file-logo" aria-hidden="true"><i></i><b>${esc(extension)}</b></span><span class="chat-file-copy"><b>${name}</b><small>${esc(type||'File')} · ${formatAttachmentSize(message[15])}</small></span><span class="chat-file-download" aria-hidden="true">↓</span></a>`;
 }
 function formatAttachmentSize(bytes){if(!Number(bytes))return 'File';const unit=bytes<1024*1024?'KB':'MB';return `${(bytes/(unit==='KB'?1024:1024*1024)).toFixed(1)} ${unit}`}
 function requestAttachmentLink(message){
- const id=message[3],expiresAt=new Date(message[16]).getTime();if(!authUser||!sb||!id||attachmentExpired(message)||pendingAttachmentLinks.has(id)||(message[17]&&message[18]>Date.now()+15000))return;
- const seconds=Math.min(300,Math.floor((expiresAt-Date.now())/1000));if(seconds<1)return;pendingAttachmentLinks.add(id);
- const linkRequest=message[21]==='cloudinary'
-  ?sb.functions.invoke('expire-chat-attachments',{body:{action:'delivery',message_id:id}}).then(({data,error})=>({url:data?.url,error}))
-  :sb.storage.from('chat-attachments').createSignedUrl(message[12],seconds).then(({data,error})=>({url:data?.signedUrl,error}));
- linkRequest.then(({url,error})=>{
-  if(error||!url){const holder=[...document.querySelectorAll('[data-attachment-for]')].find(el=>el.dataset.attachmentFor===id);if(holder)holder.innerHTML='<span class="attachment-loading">Could not open this attachment.</span>';console.warn('Could not prepare attachment link',error);return}message[17]=url;message[18]=Date.now()+seconds*1000;
+ const id=message[3];if(!authUser||!sb||!id||attachmentExpired(message)||pendingAttachmentLinks.has(id)||(message[17]&&message[18]>Date.now()+15000))return;
+ pendingAttachmentLinks.add(id);
+ fetchProtectedAttachmentObjectUrl(id).then(url=>{
+  message[17]=url;message[18]=Date.now()+120000;
   const holder=[...document.querySelectorAll('[data-attachment-for]')].find(el=>el.dataset.attachmentFor===id);if(holder&&state.active===messageChatId(message))holder.innerHTML=attachmentMediaMarkup(message);
- }).catch(error=>console.warn('Could not prepare attachment link',error)).finally(()=>pendingAttachmentLinks.delete(id));
+ }).catch(error=>{const holder=[...document.querySelectorAll('[data-attachment-for]')].find(el=>el.dataset.attachmentFor===id);if(holder)holder.innerHTML='<span class="attachment-loading">Could not open this attachment. Reopen the chat to retry.</span>';console.warn('Could not prepare protected attachment',error)}).finally(()=>pendingAttachmentLinks.delete(id));
 }
 function messageChatId(message){return state.chats.find(chat=>chat.messages.includes(message))?.id}
 function renderAttachment(message){if(attachmentExpired(message))return '<div class="chat-attachment-expired">This attachment is no longer available.</div>';requestAttachmentLink(message);return `<div class="chat-attachment" data-attachment-for="${esc(message[3])}">${attachmentMediaMarkup(message)}</div>`}
@@ -26,16 +63,32 @@ function closeChatMediaViewer(){const viewer=document.querySelector('.chat-media
 function handleChatMediaEscape(event){if(event.key==='Escape'&&document.querySelector('.chat-media-viewer')){event.preventDefault();event.stopImmediatePropagation();closeChatMediaViewer()}}
 function openChatMediaViewer(button){const url=button.dataset.mediaUrl;if(!url)return;closeChatMediaViewer();const type=button.dataset.mediaType,name=button.dataset.mediaName||'Shared media',viewer=document.createElement('div');viewer.className='chat-media-viewer';viewer.setAttribute('role','dialog');viewer.setAttribute('aria-modal','true');viewer.setAttribute('aria-label',type==='video'?'Video player':'Image preview');const content=type==='video'?`<video class="chat-media-viewer-video" controls autoplay playsinline preload="metadata" aria-label="${esc(name)}"><source src="${esc(url)}" type="${esc(button.dataset.mediaTypeMime||'video/mp4')}"></video>`:`<img class="chat-media-viewer-image" src="${esc(url)}" alt="${esc(name)}">`;viewer.innerHTML=`<div class="chat-media-viewer-card"><header><span title="${esc(name)}">${esc(name)}</span><button type="button" class="chat-media-viewer-close" aria-label="Close media viewer">×</button></header><div class="chat-media-viewer-content">${content}</div></div>`;viewer.addEventListener('click',event=>{if(event.target===viewer||event.target.closest('.chat-media-viewer-close')){event.preventDefault();event.stopPropagation();closeChatMediaViewer()}});document.body.append(viewer);viewer.querySelector('.chat-media-viewer-close')?.focus();document.addEventListener('keydown',handleChatMediaEscape,true)}
 document.addEventListener('click',event=>{const trigger=event.target.closest('[data-media-open]');if(!trigger)return;event.preventDefault();event.stopImmediatePropagation();openChatMediaViewer(trigger)},true);
+document.addEventListener('click',async event=>{
+ const hide=event.target.closest('[data-hide-message]');
+ if(!hide)return;
+ event.preventDefault();event.stopImmediatePropagation();
+ const {data,error}=await sb.rpc('hide_message_for_me',{target_message:hide.dataset.hideMessage});
+ if(error){toast(error.message||'Could not delete this message for you');return}
+ const chat=state.chats.find(c=>c.id===state.active);
+ if(chat)chat.messages=chat.messages.filter(m=>m[3]!==hide.dataset.hideMessage);
+ render();toast('Message deleted for you');
+},true);
 document.addEventListener('click',async event=>{const button=event.target.closest('[data-attachment-download]');if(!button)return;event.preventDefault();event.stopImmediatePropagation();const url=button.dataset.url,name=button.dataset.name||'attachment';if(!url)return;button.disabled=true;try{const response=await fetch(url);if(!response.ok)throw new Error('Download failed');const blob=await response.blob(),objectUrl=URL.createObjectURL(blob),link=document.createElement('a');link.href=objectUrl;link.download=name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),60000)}catch(error){toast('Could not download this attachment');console.error('Attachment download failed',error)}finally{button.disabled=false}},true);
-setInterval(()=>{if(page!=='chats'||!state.active)return;const chat=state.chats.find(item=>item.id===state.active);if(!chat)return;const now=Date.now(),expired=chat.messages.some(message=>message[12]&&message[16]&&now>=new Date(message[16]).getTime()&&!message[20]);if(expired){for(const message of chat.messages)if(message[12]&&message[16]&&now>=new Date(message[16]).getTime())message[20]=true;render();return}const refresh=chat.messages.find(message=>message[12]&&message[17]&&message[18]<=now+45000&&new Date(message[16]).getTime()>now);if(refresh){refresh[17]=null;refresh[18]=0;render()}},30000);
+setInterval(()=>{if(page!=='chats'||!state.active)return;const chat=state.chats.find(item=>item.id===state.active);if(!chat)return;const now=Date.now(),expired=chat.messages.some(message=>message[12]&&message[16]&&now>=new Date(message[16]).getTime()&&!message[20]);if(expired){for(const message of chat.messages)if(message[12]&&message[16]&&now>=new Date(message[16]).getTime())message[20]=true;render();return}const refresh=chat.messages.find(message=>message[12]&&message[17]&&message[18]<=now+45000&&new Date(message[16]).getTime()>now);if(refresh){revokeProtectedAttachmentObjectUrl(refresh[17]);refresh[17]=null;refresh[18]=0;render()}},30000);
 const chatPanelBeforeLiveControls=chatPanel;
 chatPanel=function(c){
  const p=person(c.id),pref=state.chatPrefs[c.id]||{},query=(state.messageSearch||'').toLowerCase();
  const visible=c.messages.filter(m=>!query||m[1].toLowerCase().includes(query));
+ let lastDateKey='';
  const messages=visible.map((m,i)=>{
   const id=m[3]||`local-${i}`,persisted=!!m[3],mine=m[0]==='out';
-  const menu=`<div class="message-more-menu" data-message-menu="${esc(id)}" hidden>${persisted?`<button type="button" data-pin-message="${esc(id)}"><span>Pin message</span></button>`:''}${mine&&persisted&&!m[9]?`<button type="button" data-message-edit="${esc(id)}"><span>Edit message</span></button><button type="button" data-message-delete="${esc(id)}">× <span>Delete message</span></button>`:''}<button type="button" data-reply="${i}">↩ <span>Reply</span></button></div>`;
-  return `<div class="message ${mine?'out':'in'} ${m[9]?'message-deleted':''}" data-message-id="${esc(id)}"><div class="message-hover-tools">${!m[9]?`<button type="button" data-react-open="${esc(id)}" title="React" aria-label="Add reaction">☺</button><button type="button" class="message-more" data-message-more="${esc(id)}" title="More message actions" aria-label="More message actions">···</button>${menu}`:''}</div><div class="bubble">${m[9]?'<div class="deleted-message">This message was deleted</div>':m[12]?renderAttachment(m):esc(m[1])}${!m[9]&&m[12]&&m[1]&&!/^Shared (an image|a video|a file)$/.test(m[1])?`<div class="attachment-caption">${esc(m[1])}</div>`:''}${!m[9]&&m[7]?`<div class="quoted">↪ ${esc(m[7])}</div>`:''}</div>${!m[9]&&m[6]?.length?`<div class="reaction-strip">${m[6].map(r=>`<button type="button" class="reaction ${r.mine?'mine':''}" data-react="${esc(id)}" data-emoji="${esc(r.emoji)}" title="React with ${esc(r.emoji)}">${esc(r.emoji)} <span>${r.count||1}</span></button>`).join('')}</div>`:''}<time>${esc(m[2])}${mine&&m[4]?' · Seen':''}${m[8]?' · edited':''}</time></div>`
+  const dateKey=chatDateKey(m[5]),dateBadge=dateKey&&dateKey!==lastDateKey?`<div class="chat-date-separator"><span>${esc(chatDateLabel(m[5]))}</span></div>`:'';
+  if(dateKey)lastDateKey=dateKey;
+  const menu=`<div class="message-more-menu" data-message-menu="${esc(id)}" hidden>${persisted?`<button type="button" data-pin-message="${esc(id)}"><span>Pin message</span></button>`:''}${mine&&persisted&&!m[9]?`<button type="button" data-message-edit="${esc(id)}"><span>Edit message</span></button><button type="button" data-message-delete="${esc(id)}">× <span>Delete message</span></button>`:''}<button type="button" data-reply="${i}">↩ <span>Reply</span></button>${persisted?'<button type="button" data-hide-message="'+esc(id)+'"><span>Delete for me</span></button>':''}</div>`;
+  const attachment=m[12]?renderAttachment(m):'',hasMedia=!!m[12]&&(m[14]?.startsWith('image/')||m[14]?.startsWith('video/'));
+  const caption=!m[9]&&m[12]&&m[1]&&!/^Shared (an image|a video|a file)$/.test(m[1])?`<div class="attachment-caption">${esc(m[1])}</div>`:'';
+  const quoted=!m[9]&&m[7]?`<div class="quoted">↪ ${esc(m[7])}</div>`:'';
+  return `${dateBadge}<div class="message ${mine?'out':'in'} ${m[9]?'message-deleted':''} ${m[12]?'has-attachment':''} ${hasMedia?'has-media':''}" data-message-id="${esc(id)}"><div class="message-hover-tools">${!m[9]?`<button type="button" data-react-open="${esc(id)}" title="React" aria-label="Add reaction">☺</button><button type="button" class="message-more" data-message-more="${esc(id)}" title="More message actions" aria-label="More message actions">···</button>${menu}`:''}</div><div class="bubble">${m[9]?'<div class="deleted-message">This message was deleted</div>':m[12]?attachment:esc(m[1])}${caption}${quoted}${m[12]&&hasMedia?`<div class="attachment-overlay-meta"><span>${esc(formatChatTime(m[5]))}${mine&&m[4]?' · Seen':''}${m[8]?' · edited':''}</span></div>`:''}</div>${!m[9]&&m[6]?.length?`<div class="reaction-strip">${m[6].map(r=>`<button type="button" class="reaction ${r.mine?'mine':''}" data-react="${esc(id)}" data-emoji="${esc(r.emoji)}" title="React with ${esc(r.emoji)}">${esc(r.emoji)} <span>${r.count||1}</span></button>`).join('')}</div>`:''}${m[12]&&!hasMedia?`<time>${esc(formatChatTime(m[5]))}${mine&&m[4]?' · Seen':''}${m[8]?' · edited':''}</time>`:(!m[12]?`<time>${esc(formatChatTime(m[5]))}${mine&&m[4]?' · Seen':''}${m[8]?' · edited':''}</time>`:'')}</div>`
  }).join('');
  return `<header class="chat-header"><div class="person">${avatar(p,'chat-peer-avatar')}<div><b>${esc(p.display_name)}${state.matched.some(x=>x.id===p.id)?' ✦':''}</b><small>${p.status?esc(p.status):'● Around and about'}</small>${blockedUsers.includes(p.id)?'<button class="block-inline-unblock" data-durable="block">Unblock</button>':''}</div></div><div class="head-actions"><button class="icon-btn" data-action="open-profile" title="View profile">◎</button><button class="icon-btn" data-action="games" title="Play a game">🎲</button></div></header><div class="message-search"><input id="messageSearch" placeholder="Search this chat" value="${esc(state.messageSearch||'')}"/><button class="secondary" data-action="clear-message-search">Clear</button></div><div class="messages ${c.messagesLoading?'is-loading':''}" id="messages"><div class="day-stamp">TODAY · A GOOD DAY TO SAY HI</div>${state.matched.some(x=>x.id===p.id)?'<div class="game-chip">✦ Your vibes matched — you are paired up!</div>':''}${c.messagesLoading?'<div class="messages-loading" role="status"><span class="loading-spinner"></span><span>Loading messages…</span></div>':messages||'<div class="empty">No messages match your search.</div>'}</div>${state.replyTo?`<div class="reply-banner">Replying to: ${esc(state.replyTo.text)} <button data-action="cancel-reply">×</button></div>`:''}<form class="composer" id="sendForm"><label class="attachment-picker" title="Share an image, video, or file" aria-label="Share an image, video, or file">＋<input id="attachmentInput" type="file" accept="image/jpeg,image/png,image/gif,image/webp,image/heic,image/heif,video/mp4,video/webm,video/quicktime,video/ogg,application/pdf,text/plain,application/zip,.doc,.docx,.xls,.xlsx,.ppt,.pptx"/></label><input id="messageInput" maxlength="4000" placeholder="Send a message..." autocomplete="off"/><button class="send">↗</button></form>`
 };
